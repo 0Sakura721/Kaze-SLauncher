@@ -830,7 +830,24 @@ class DefaultServerManager(
             }
         } else {
             if (earlyExit) {
-                slot.log("> 启动失败：进程 30 秒内退出（环境或配置问题）", LineType.Error)
+                // 先归类再看是不是已知原因：知道为什么退出，用户才有办法修。
+                // 取控制台尾部 200 行——启动失败的真错误一定在最后，
+                // 头部是 JVM 横幅与 mod 加载列表，掺进去只会稀释特征串。
+                val verdict = runCatching {
+                    val tail = slot.console.snapshot().takeLast(200)
+                        .joinToString("\n") { it.text }
+                    StartupDiagnostics.diagnose(tail, slot.instance.memoryMb)
+                }.getOrNull()
+                if (verdict != null) {
+                    slot.log("> 启动失败：${verdict.cause}", LineType.Error)
+                    if (verdict.evidence.isNotBlank()) {
+                        slot.log(">   现场：${verdict.evidence}", LineType.Error)
+                    }
+                    verdict.fixes.forEach { slot.log(">   可以试试：${it.label}", LineType.Warn) }
+                } else {
+                    // 识别不出具体原因时保留原来的通用提示，不硬编一个
+                    slot.log("> 启动失败：进程 30 秒内退出（环境或配置问题）", LineType.Error)
+                }
             } else {
                 slot.log("> 服务器已退出", LineType.System)
             }
