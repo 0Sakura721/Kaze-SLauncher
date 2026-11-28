@@ -11,6 +11,49 @@
 
 ---
 
+## [0.10.12] - 2026-11-29
+
+把之前判定为「成本过高」的两个模块也补上了测试。
+
+### Changed
+
+- **`ProotEnvironment` 的 JDK 扫描补 15 个单测**
+  `installedJdks` / `installedJdkFullVersions`。`linuxBase` 本来就是可注入的 lambda，
+  配合 Robolectric 与临时目录即可覆盖 —— 不需要真机。
+
+  核心不变量：**光有 `bin/java` 不算装好，必须有 `libjvm.so`**。
+
+  这段逻辑出过真机事故：旧实现只查 `bin/java`（约 100KB 的启动器），
+  而真正的 `libjvm.so`（20MB+）在解压**最后**才落盘。中途被杀或空间不足时，
+  半截 JDK 会被认成「已就绪」→ 服务端启动 30 秒就退，用户只看到一句笼统的早退错误，
+  而且因为判定为已安装，**永远不会重装**。
+
+  覆盖：完整 JDK 识别、`release` 文件优先于目录名、目录名回退、
+  半成品（无 `libjvm.so` / `libjvm` < 1MB / `bin/java` < 10KB）不被识别、
+  client VM 与 `jre/` 子目录形态、同主版本多目录只留一个、
+  `usr/lib/jvm` 不存在/为空/混入文件、`release` 格式异常不崩。
+
+- **`RootfsJavaManager.isGzipTar` 补 16 个单测**
+  下载内容的魔数校验。下载链路会经过多个镜像，返回 `200` + HTML 错误页是常态
+  （「文件不存在」「服务维护中」都会被包成 200）。不校验就直接丢给 tar，
+  报错是 `tar: not in gzip format` —— 用户完全看不出是网络问题。
+
+  覆盖：`1f8b` 识别、最小两字节、HTML / JSON / 空文件 / 单字节 / 反序 /
+  普通 tar / zip 全部拒绝、文件不存在与传目录不抛异常、
+  100MB 大文件只读开头两字节（不整文件读入）。
+
+### Notes
+
+- 累计测试：**920 个用例 / 99 个测试文件**。
+
+- 修了一个我自己写错的测试路径：`javaHomeDir = File(rootfsDir, "usr/lib/jvm")`，
+  而 `rootfsDir = File(linuxDir, "rootfs")` —— 完整路径是
+  `<linuxBase>/rootfs/usr/lib/jvm`，我写成了 `<linuxBase>/usr/lib/jvm`。
+  值得记一笔的是：**负面用例（半成品不该被识别）全都通过了**，
+  因为它们本来就期望空结果 —— 这种「失败路径刚好覆盖了 bug」最容易骗过自己。
+
+---
+
 ## [0.10.11] - 2026-11-28
 
 继续补 `DefaultServerManager` 的两处纯逻辑测试。
