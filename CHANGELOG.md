@@ -11,6 +11,66 @@
 
 ---
 
+## [0.11.3] - 2026-11-29
+
+修「点启动没反应」的**第三层**根因，并修掉一个更严重的流程问题：
+**v0.11.2 的 APK 里其实没有 v0.11.2 的修复。**
+
+### Fixed
+
+- **启动请求会静默消失**
+  `startInstance` 里 `container.appScope.launch { ... }` **没有 try**。
+  `preflightIssues` 里有未包裹的 IO（`ServerProperties.load`、`dir.listFiles`），
+  实例目录被外部删除、`server.properties` 损坏、权限被拒时会抛异常 ——
+  异常从 `launch` 逃出去，整个协程就此结束：
+
+  - 不启动（`start()` 没执行到）
+  - 不报错（没人 catch，界面上什么都没写）
+  - 用户只看到「点了没反应」
+
+  三层修法：
+
+  1. `preflightIssues` 里每处 IO 都包 `runCatching`；
+  2. 体检整体再包一层，失败就**放行**（当作"没发现问题"）——
+     体检是"帮忙"，它自己坏了不能把启动一起拖下水；
+  3. `launch` 最外层加 `try/catch`，任何意外都通过
+     `ServerManager.reportStartFailure` 写进控制台。
+
+### 关于 v0.11.2 的重要说明
+
+**v0.11.2 那个 APK 里没有 v0.11.2 的修复。** 如果你装了它并仍然
+「点启动没反应」，那不是修复无效，而是修复根本没在包里。
+
+原因是推送流程：`_push_files_api.py` 每次只推一个手写的 `FILES` 列表，
+我改来改去经常漏 —— 推了 `ProotEnvironment.kt` 漏了 `LinuxEnvironment.kt`、
+推了测试漏了被测的主代码。CI 一直是绿的，因为它只验证「远程仓库能编译」，
+而远程仓库里**有 47 个文件还是几天前的版本**（含 `AppState.kt`、
+`AppViewModel.kt`、`ServerPreflightCheck.kt`、`StartupDiagnostics.kt`
+这些本轮改动最集中的文件）。
+
+核对结果（v0.11.2 tag）：
+
+| 文件 | 应有关键改动 | 实际 |
+|---|---|---|
+| `AppState.kt` | `PendingPreflight` | **无** |
+| `ServerPreflightCheck.kt` | `portUsedBySystem` | **无** |
+| `StartupDiagnostics.kt` | `alsoSeen` | **无** |
+| `AppViewModel.kt` | `enqueueBlocked` / `reportStartFailure` | **无** |
+| `LogTailReader.kt` | 整个文件 | **不存在** |
+
+改为 `_push_all.py` **全量同步**：本地有什么推什么，不再依赖人记清单。
+`local.properties` 硬排除（本机绝对路径如 `D:\dsh\keys\kaze-release.jks`
+会让 CI 在签名配置处抛 `URISyntaxException: Illegal character in opaque part`）。
+
+### Tests
+
+新增 `StartFailureVisibilityTest`（3 例）：接口默认实现契约、
+体检异常必须退化成空列表、无阻塞项时必须继续启动。
+
+**累计 1070 个用例 / 109 个测试文件。**
+
+---
+
 ## [0.11.2] - 2026-11-29
 
 全面修 bug。修了 **7 个真 bug**（含 3 个能直接导致"点了没反应"的），
