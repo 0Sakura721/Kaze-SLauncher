@@ -77,6 +77,7 @@ import com.kaze.newage.core.update.UpdateInstaller
 import com.kaze.newage.ui.components.AppBackground
 import com.kaze.newage.ui.components.BackdropLayer
 import com.kaze.newage.ui.components.M3ELinearProgress
+import com.kaze.newage.ui.screens.PreflightDialog
 import com.kaze.newage.ui.screens.AddonsScreen
 import com.kaze.newage.ui.screens.ContentScreen
 import com.kaze.newage.ui.screens.NetworkScreen
@@ -167,6 +168,12 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // 离开设置页或转屏就会静默中止（见 AppUpdateState 的说明）。
     val appContext = LocalContext.current.applicationContext
     val updateState by viewModel.appUpdate.collectAsStateWithLifecycle()
+    // 启动前体检：只在有阻塞项时非 Idle。
+    // 这里必须**订阅** instances 而不是读 `.value`：StateFlow.value 在组合里读
+    // 不会触发重组，修复动作改了配置后弹窗里的实例对象仍是旧的
+    //（lint 的 StateFlowValueCalledInComposition 抓的就是这个）。
+    val preflightState by viewModel.preflight.collectAsStateWithLifecycle()
+    val preflightInstances by viewModel.instances.collectAsStateWithLifecycle()
     val updateInfo = (updateState as? AppUpdateState.Found)?.info
     val updateDownloading = (updateState as? AppUpdateState.Downloading)
     var updateChecked by rememberSaveable { mutableStateOf(false) }
@@ -469,6 +476,26 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     }
                 },
             )
+
+    // ── 启动前体检弹窗 ──
+    // 只在有阻塞问题时出现：配置没问题的用户完全感知不到这一步。
+    val blocked = preflightState as? PreflightState.Blocked
+    if (blocked != null) {
+        val inst = preflightInstances.firstOrNull { it.id == blocked.instanceId }
+        PreflightDialog(
+            instanceName = blocked.instanceName,
+            issues = blocked.issues,
+            onFix = { fix ->
+                val target = inst ?: return@PreflightDialog
+                viewModel.applyPreflightFix(target, fix)
+            },
+            onStartAnyway = {
+                val target = inst
+                if (target != null) viewModel.startInstanceAnyway(target) else viewModel.dismissPreflight()
+            },
+            onDismiss = { viewModel.dismissPreflight() },
+        )
+    }
         }
     }
 }
