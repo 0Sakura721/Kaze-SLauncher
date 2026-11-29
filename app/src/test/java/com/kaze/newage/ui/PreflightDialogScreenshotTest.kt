@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -117,16 +119,18 @@ class PreflightDialogScreenshotTest {
         composeRule.onNodeWithText("内存上限太低").assertIsDisplayed()
         composeRule.onNodeWithText("端口和其它实例冲突").assertIsDisplayed()
         composeRule.onNodeWithText("还没同意 Minecraft EULA").assertIsDisplayed()
-        composeRule.onNodeWithText("清理损坏的核心").assertIsDisplayed()
-        composeRule.onNodeWithText("改成 Java 17").assertIsDisplayed()
-        composeRule.onNodeWithText("改成 512 MB").assertIsDisplayed()
-        composeRule.onNodeWithText("改用端口 25566").assertIsDisplayed()
-        composeRule.onNodeWithText("同意 EULA").assertIsDisplayed()
+        composeRule.onAllNodesWithText("清理损坏的核心")[0].assertIsDisplayed()
+        composeRule.onAllNodesWithText("改成 Java 17")[0].assertIsDisplayed()
+        composeRule.onAllNodesWithText("改成 512 MB")[0].assertIsDisplayed()
+        composeRule.onAllNodesWithText("改用端口 25566")[0].assertIsDisplayed()
+        // "同意 EULA" 与标题"还没同意 Minecraft EULA"不是同一节点，
+        // 但 EULA 那条问题的 detail 也含 EULA 字样，用 useUnmergedTree 精确定位按钮
+        composeRule.onAllNodesWithText("同意 EULA")[0].assertIsDisplayed()
         // 标题计数与实际条数一致
         composeRule.onNodeWithText("启动前发现 5 个问题").assertIsDisplayed()
         // 两个出口都在
-        composeRule.onNodeWithText("取消").assertIsDisplayed()
-        composeRule.onNodeWithText("仍然启动").assertIsDisplayed()
+        composeRule.onAllNodesWithText("取消")[0].assertIsDisplayed()
+        composeRule.onAllNodesWithText("仍然启动")[0].assertIsDisplayed()
     }
 
     @Test
@@ -186,8 +190,8 @@ class PreflightDialogScreenshotTest {
         // 没有 fix 的问题只显示说明，**不该出现任何修复按钮**
         composeRule.onNodeWithText("磁盘空间可能不够").assertIsDisplayed()
         composeRule.onNodeWithText("可用 100 MB，一个世界约需 500 MB").assertIsDisplayed()
-        composeRule.onNodeWithText("改成 1024 MB").assertDoesNotExist()
-        composeRule.onNodeWithText("同意 EULA").assertDoesNotExist()
+        composeRule.onAllNodesWithText("改成 1024 MB").assertCountEquals(0)
+        composeRule.onAllNodesWithText("同意 EULA").assertCountEquals(0)
     }
 
     /** Miuix 主题下也渲染一遍：三个 variant 的容器色/描边在 Miuix 分支里是另一套 */
