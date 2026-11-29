@@ -1,0 +1,93 @@
+package com.kaze.newage.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kaze.newage.core.i18n.t
+import com.kaze.newage.core.server.ServerPreflightCheck
+import com.kaze.newage.ui.components.M3ECard
+import com.kaze.newage.ui.components.M3ECardVariant
+
+/**
+ * 启动前体检的对话框：把「这样起不来」的原因和**修复按钮**摆出来。
+ *
+ * 设计取舍：
+ * - 只列**阻塞项**（WARN 不拦启动，列出来只会让用户以为是必须处理的）；
+ * - BLOCKER 用错误色、WARN 用普通色（如果以后要把 WARN 也列出来）；
+ * - 每条有 fix 的给一个按钮，点了直接执行并重试启动 —— 不让用户自己去翻设置；
+ * - 保留「仍然启动」：极少数情况下我们的判断可能不准（比如自定义 jar），
+ *   不能因为体检把用户锁死在门外。
+ */
+@Composable
+fun PreflightDialog(
+    instanceName: String,
+    issues: List<ServerPreflightCheck.Issue>,
+    onFix: (ServerPreflightCheck.Fix) -> Unit,
+    onStartAnyway: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val blockers = issues.filter { it.severity == ServerPreflightCheck.Severity.BLOCKER }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("启动前发现 %s 个问题", blockers.size)) },
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    t("实例「%s」现在启动一定会失败。修好后再启动，比等它自己退出来快得多。", instanceName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                blockers.forEach { issue ->
+                    M3ECard(
+                        variant = M3ECardVariant.Outlined,
+                        title = issue.title,
+                        supporting = issue.detail.ifBlank { null },
+                    ) {
+                        val fix = issue.fix
+                        if (fix != null) {
+                            TextButton(
+                                onClick = { onFix(fix) },
+                                modifier = Modifier.align(Alignment.End),
+                            ) {
+                                Text(fixLabel(fix))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(t("取消")) }
+        },
+        dismissButton = {
+            TextButton(onClick = onStartAnyway) { Text(t("仍然启动")) }
+        },
+    )
+}
+
+/** 修复按钮的文案：比 `Fix.label` 更具体（带上目标值），用户点之前就知道会改成什么 */
+private fun fixLabel(fix: ServerPreflightCheck.Fix): String = when (fix) {
+    is ServerPreflightCheck.Fix.SetJava -> t("改成 Java %s", fix.major)
+    is ServerPreflightCheck.Fix.SetMemory -> t("改成 %s MB", fix.mb)
+    is ServerPreflightCheck.Fix.SetPort -> t("改用端口 %s", fix.port)
+    ServerPreflightCheck.Fix.WriteEula -> t("同意 EULA")
+    ServerPreflightCheck.Fix.RedownloadCore -> t("清理损坏的核心")
+}

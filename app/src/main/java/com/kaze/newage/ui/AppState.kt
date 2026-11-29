@@ -14,6 +14,26 @@ import com.kaze.newage.core.update.UpdateChecker
  * 注意：这里只搬**声明**，行为一字未改。
  */
 
+/**
+ * 启动前体检的结果。
+ *
+ * 只在**有阻塞问题**时才非空 —— 全部通过时直接启动，不打扰用户。
+ */
+sealed interface PreflightState {
+    data object Idle : PreflightState
+
+    /**
+     * 有阻塞问题，启动被挂起。
+     *
+     * 保留 [instance] 是因为修复后要直接重试启动 —— 不能让用户再点一次。
+     */
+    data class Blocked(
+        val instanceId: String,
+        val instanceName: String,
+        val issues: List<com.kaze.newage.core.server.ServerPreflightCheck.Issue>,
+    ) : PreflightState
+}
+
 /** 服务端下载状态 */
 data class DownloadState(
     val running: Boolean = false,
