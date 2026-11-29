@@ -555,7 +555,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
             }
             serverManager.start(instance)
             } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e   // 取消不是失败，别把它变成一条假错误
+                // **取消必须让状态复位**。
+                // 旧实现直接 `throw e`，于是状态永远停在 Starting：
+                //   - UI 侧 `busy = state.isBusy()` 为真
+                //   - 点启动只弹一句「正在启动，请稍候」，什么都不做
+                //   - 应用内没有任何复位入口 → 这个实例从此**永远起不来**
+                //     （重启应用才恢复，因为 _states 是内存态）
+                // 这是「点了没作用」最难受的一种：连错误都没有。
+                runCatching { serverManager.reportStartFailure(instance, "启动被中断") }
+                throw e
             } catch (e: Exception) {
                 // 启动请求失败必须有声音：写进控制台，让用户在同一个地方看到原因
                 android.util.Log.e("KazeApp", "启动实例失败：${instance.name}", e)

@@ -114,6 +114,10 @@ class ShellActivity : ComponentActivity() {
             settings?.renderStates(map)
         }
         host.onToast = { msg, error -> showToast(msg, error) }
+        // **体检拦下启动时必须在 shell 上说清楚**。
+        // 之前没有任何回调：AppViewModel 发现 BLOCKER 就挂起，而 shell 不渲染
+        // Compose 那个 PreflightDialog —— 用户点启动，界面完全没反应。
+        host.onPreflightBlocked = { blocked -> showPreflightSheet(blocked) }
         host.onThemeChanged = { recreate() }
         host.openConsoleHook = { instance -> openConsole(instance) }
         host.onPickJar = { pickJarLauncher.launch(arrayOf("application/java-archive", "application/zip", "*/*")) }
@@ -124,31 +128,86 @@ class ShellActivity : ComponentActivity() {
     }
 
     /**
-     * 新建实例向导。
+     * 体检拦下启动时的弹层：把阻塞项和**一键修复**摆出来。
      *
-     * 首页与服务端页都要能打开它，但向导是 private 的弹层实现 —— 所以由
-     * Activity 提供一个统一入口，两边都走这里，避免两处各建一份导致行为分叉。
+     * shell 体系没有 Compose 的 `PreflightDialog`，所以这里有独立实现。
+     * 之前完全没有这个入口 —— AppViewModel 挂起启动后界面一片空白，
+     * 用户看到的就是「点启动没任何作用」。
      */
-    private fun showCreateSheet() {
-        if (!vm.env.isReady) {
-            val sheet = Sheet(this, t("先部署环境"), t("服务端跑在 proot 提供的 Linux 里"), scrollable = false)
-            sheet.add(
-                txt(
-                    t("第一次使用需要下载 Linux 运行时（约 60–200 MB，视架构与网络）。") +
-                        t("中途退出会保留断点，下次接着下。"),
-                    Type.body, ShellTheme.current.ink2,
-                ).apply { setLineSpacing(dp(3f).toFloat(), 1f) },
-            )
-            sheet.buttons(t("开始部署"), {
-                sheet.dismiss()
-                host.toast(t("开始部署环境…"))
-                host.setupEnvironment { host.toast(t("环境就绪，可以新建实例了")) }
-            }, secondaryLabel = t("稍后"), onSecondary = { sheet.dismiss() })
-            sheet.show()
-            return
+    private fun showPreflightSheet(blocked: com.kaze.newage.ui.PreflightState.Blocked) {
+        val blockers = blocked.issues.filter {
+            it.severity == com.kaze.newage.core.server.ServerPreflightCheck.Severity.BLOCKER
         }
-        CreateWizard(this, host).show()
+        if (blockers.isEmpty()) return
+
+        val sheet = Sheet(
+            this,
+            t("启动前发现 %s 个问题", blockers.size),
+            t("实例「%s」现在启动一定会失败", blocked.instanceName),
+        )
+        blockers.forEach { issue ->
+            sheet.add(
+                txt(issue.title, Type.body, ShellTheme.current.ink).apply {
+                    setLineSpacing(dp(2f).toFloat(), 1f)
+                },
+            )
+            if (issue.detail.isNotBlank()) {
+                sheet.add(
+                    txt(issue.detail, Type.micro, ShellTheme.current.ink3).apply {
+                        setLineSpacing(dp(2f).toFloat(), 1f)
+                    },
+                )
+            }
+        }
+        sheet.add(txt(t("修好后再启动，比等它自己退出来快得多。"), Type.micro, ShellTheme.current.ink3))
+
+        // Sheet 只提供一对底部按钮：把**排序后第一条**可修复项接到主按钮，
+        // 其余条目以文字列出。修好一条会自动重跑体检，下一条成为新的第一条。
+        val firstFix = blockers.firstOrNull { it.fix != null }?.fix
+        if (firstFix != null) {
+            sheet.buttons(
+                preflightFixLabel(firstFix),
+                {
+                    val target = host.vm.instances.value.firstOrNull { it.id == blocked.instanceId }
+                    sheet.dismiss()
+                    host.vm.dismissPreflight()
+                    if (target != null) host.vm.applyPreflightFix(target, firstFix)
+                },
+                secondaryLabel = t("仍然启动"),
+                onSecondary = {
+                    val target = host.vm.instances.value.firstOrNull { it.id == blocked.instanceId }
+                    sheet.dismiss()
+                    if (target != null) host.vm.startInstanceAnyway(target) else host.vm.dismissPreflight()
+                },
+            )
+        } else {
+            // 没有可自动修复的项：只能自己处理，或强行启动
+            sheet.buttons(
+                t("仍然启动"),
+                {
+                    val target = host.vm.instances.value.firstOrNull { it.id == blocked.instanceId }
+                    sheet.dismiss()
+                    if (target != null) host.vm.startInstanceAnyway(target) else host.vm.dismissPreflight()
+                },
+                secondaryLabel = t("取消"),
+                onSecondary = {
+                    sheet.dismiss()
+                    host.vm.dismissPreflight()
+                },
+            )
+        }
+        sheet.show()
     }
+
+    /** 修复按钮文案：带具体目标值，用户点之前就知道会改成什么 */
+    private fun preflightFixLabel(fix: com.kaze.newage.core.server.ServerPreflightCheck.Fix): String =
+        when (fix) {
+            is com.kaze.newage.core.server.ServerPreflightCheck.Fix.SetJava -> t("改成 Java %s", fix.major)
+            is com.kaze.newage.core.server.ServerPreflightCheck.Fix.SetMemory -> t("改成 %s MB", fix.mb)
+            is com.kaze.newage.core.server.ServerPreflightCheck.Fix.SetPort -> t("改用端口 %s", fix.port)
+            com.kaze.newage.core.server.ServerPreflightCheck.Fix.WriteEula -> t("同意 EULA")
+            com.kaze.newage.core.server.ServerPreflightCheck.Fix.RedownloadCore -> t("清理损坏的核心")
+        }
 
     private fun isSystemDark(): Boolean =
         (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==

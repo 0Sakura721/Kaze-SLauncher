@@ -14,6 +14,7 @@ import com.kaze.newage.data.model.GameVersion
 import com.kaze.newage.data.model.ServerInstance
 import com.kaze.newage.ui.AppViewModel
 import com.kaze.newage.ui.DownloadState
+import com.kaze.newage.ui.PreflightState
 import com.kaze.newage.ui.formatUptime
 import com.kaze.newage.ui.isBusy
 import com.kaze.newage.ui.toLabel
@@ -57,6 +58,14 @@ class ShellHost(
     /** 任一实例状态变化（启停）时通知 */
     var onStates: ((Map<String, ServerState>) -> Unit)? = null
 
+    /**
+     * 体检拦下启动时的回调。
+     *
+     * shell 体系没有 Compose 那个 `PreflightDialog`，所以必须在 shell 自己的
+     * 提示体系里把「为什么没启动」说清楚：列阻塞项 + 给一键修复。
+     */
+    var onPreflightBlocked: ((PreflightState.Blocked) -> Unit)? = null
+
     /** 全局消息（成功/失败），由 ShellActivity 负责呈现 */
     var onToast: ((String, Boolean) -> Unit)? = null
 
@@ -90,6 +99,19 @@ class ShellHost(
         launchTracked {
             vm.serverStates.collect { map -> onStates?.invoke(map) }
         }
+        // **体检结果必须被 shell 界面上看见**。
+        // `PreflightDialog` 只在 Compose 版（ui/AppRoot.kt）里渲染，而当前
+        // LAUNCHER 是 ShellActivity —— 于是"启动被体检拦下"这件事在 shell 上
+        // **完全不可见**：用户点启动，AppViewModel 发现 BLOCKER 后
+        // `enqueueBlocked` 并 return，界面毫无反应。
+        // 这是"点启动没任何作用"的真正原因之一。
+        launchTracked {
+            vm.preflight.collect { st ->
+                if (st is PreflightState.Blocked) {
+                    onPreflightBlocked?.invoke(st)
+                }
+            }
+        }
     }
 
     fun stop() {
@@ -110,6 +132,7 @@ class ShellHost(
         // （被 ViewModel 级容器间接引用时）仍会把整棵视图树钉在内存里。
         onInstances = null
         onStates = null
+        onPreflightBlocked = null
         onToast = null
         onThemeChanged = null
         onPickJar = null
