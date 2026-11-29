@@ -65,6 +65,15 @@ object ServerPreflightCheck {
          * 用户点了启动、等 30 秒、看日志才发现 `Address already in use`。
          */
         val portUsedBySystem: Boolean = false,
+        /**
+         * 实例目录是否已经不存在。
+         *
+         * `instances.json` 存的是绝对路径。清除数据、换存储位置、目录被删之后，
+         * 记录还在、列表里也看得见，但一启动就失败 —— 用户只能靠"清除数据"自救。
+         * 这是**最先该报**的一项：后面所有检查（jar / eula / 端口）在这个目录里
+         * 都无从谈起。
+         */
+        val dirMissing: Boolean = false,
     )
 
     /** 问题严重度：BLOCKER 一定起不来；WARN 能起来但很可能出问题 */
@@ -123,6 +132,22 @@ object ServerPreflightCheck {
      */
     fun check(s: Snapshot): List<Issue> {
         val out = mutableListOf<Issue>()
+
+        // ── 0. 实例目录 ──
+        // 必须是第一项：目录都没了，后面 jar / eula / 端口全都无从谈起。
+        // 而且这是**唯一一种"用户以为只是点不动"的故障** —— 记录还在列表里，
+        // 看起来一切正常，一点启动就失败（旧版连失败都看不见）。
+        if (s.dirMissing) {
+            out += Issue(
+                id = "dir_missing",
+                severity = Severity.BLOCKER,
+                title = "实例目录已丢失",
+                detail = "记录还在，但它指向的文件夹已经不在了（清除数据 / 换过存储位置 / 被删除）",
+                fix = null,   // 没有能一键修的动作：要么重建，要么在设置里重新选目录
+            )
+            // 目录都没有，后续检查全是噪音 —— 直接返回这一条
+            return out
+        }
 
         // ── 1. 核心 jar ──
         if (!s.coreJarExists) {

@@ -633,6 +633,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
      */
     private fun preflightIssues(instance: ServerInstance): List<ServerPreflightCheck.Issue> {
         val dir = instance.dir
+        // 目录都不在了：后面所有 IO（listFiles / usableSpace / eula / properties）
+        // 都无从谈起，直接返回那一条。也让这个函数在目录缺失时**不碰任何文件**。
+        if (instance.dirMissing) {
+            return ServerPreflightCheck.check(
+                ServerPreflightCheck.Snapshot(dirMissing = true),
+            )
+        }
         val coreJar = runCatching {
             dir.listFiles()?.firstOrNull { it.isFile && it.name.endsWith(".jar") }
         }.getOrNull()
@@ -683,6 +690,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
                 freeDiskBytes = diskFree,
                 coreJarLooksLikeZip = zipHead?.let { ServerPreflightCheck.looksLikeZip(it) },
                 portUsedBySystem = systemPortBusy,
+                dirMissing = instance.dirMissing,
             ),
         )
     }

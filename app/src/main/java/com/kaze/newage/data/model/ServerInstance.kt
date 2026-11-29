@@ -80,6 +80,19 @@ data class ServerInstance(
      */
     val bedrock: Boolean = false,
 ) {
+    /**
+     * 实例目录是否已经不存在。
+     *
+     * 为什么需要单独的标记：`instances.json` 里存的是**绝对路径**。应用被
+     * 「清除数据」、用户换过存储位置、或目录被文件管理器删掉之后，记录还在、
+     * 列表里也看得见，但一启动就失败 —— 而旧版这条路径没有兜底，异常逃出
+     * 协程后界面毫无反应，用户只能靠"清除数据"自救。
+     *
+     * 有了这个属性，界面可以在列表上直接标出「目录已丢失」，
+     * 启动时也能给出可操作的提示，而不是等一个看不懂的堆栈。
+     */
+    val dirMissing: Boolean get() = !dir.exists()
+
     /** 实例目录下的 jar 文件 */
     val jarFile: File
         get() = dir.listFiles()
