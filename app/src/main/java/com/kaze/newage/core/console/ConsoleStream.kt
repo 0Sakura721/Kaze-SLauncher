@@ -108,6 +108,23 @@ private val FLOOD_VERBS = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+/**
+ * 行首时间戳（`[12:00:00] ` / `12:00:00 `）。
+ *
+ * **必须预编译成常量**：`familyKey` 是逐行调用的热路径 ——
+ * 服务端运行时每秒几十上百行，而 `Regex(...)` 每次都会**重新编译**模式串。
+ * 旧写法在 `familyKey` 里内联 `Regex("^\\[?\\d{1,2}:\\d{2}:\\d{2}]?\\s*")`，
+ * 等于每行编译一次正则，纯属白烧 CPU（控制台滚动会因此掉帧）。
+ */
+private val TIMESTAMP_PREFIX = Regex("""^\[?\d{1,2}:\d{2}:\d{2}]?\s*""")
+
+/**
+ * "3/128" 这种进度计数。
+ *
+ * 同样必须预编译：`isFloodProne` 逐行调用。
+ */
+private val COUNT_RATIO = Regex("""\b\d+\s*/\s*\d+\b""")
+
 class ConsoleStream(
     private val maxLines: Int = CONSOLE_MAX_LINES,
 ) {
@@ -194,7 +211,7 @@ class ConsoleStream(
         if (t.isEmpty()) return ""
         if (!isFloodProne(t)) return ""
         // 家族 = 归一化后的**动词**（去掉时间戳与数字）
-        val stripped = t.replace(Regex("^\\[?\\d{1,2}:\\d{2}:\\d{2}]?\\s*"), "")
+        val stripped = t.replace(TIMESTAMP_PREFIX, "")
         val verb = FLOOD_VERBS.find(stripped)?.value?.lowercase() ?: return ""
         return verb
     }
@@ -203,8 +220,9 @@ class ConsoleStream(
     private fun isFloodProne(t: String): Boolean {
         // 进度形式：以 % 结尾，或 "3/128" 这种计数
         if (t.endsWith("%")) return true
-        if (Regex("\\b\\d+\\s*/\\s*\\d+\\b").containsMatchIn(t)) return true
-        val stripped = t.replace(Regex("^\\[?\\d{1,2}:\\d{2}:\\d{2}]?\\s*"), "")
+        // 两个正则都是预编译常量：这个函数逐行调用，内联 Regex(...) 等于每行编译一次
+        if (COUNT_RATIO.containsMatchIn(t)) return true
+        val stripped = t.replace(TIMESTAMP_PREFIX, "")
         return FLOOD_VERBS.containsMatchIn(stripped)
     }
 
