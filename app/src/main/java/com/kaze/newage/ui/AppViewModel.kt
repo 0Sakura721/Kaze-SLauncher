@@ -486,14 +486,36 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
     private val _preflight = kotlinx.coroutines.flow.MutableStateFlow<PreflightState>(PreflightState.Idle)
     val preflight: kotlinx.coroutines.flow.StateFlow<PreflightState> = _preflight
 
-    /** 关掉体检弹窗（用户选择"仍然启动"或自己处理） */
-    fun dismissPreflight() {
-        _preflight.value = PreflightState.Idle
-    }
+    /** 关掉体检弹窗（用户选择"仍然启动"或自己处理）；队列里还有就弹下一个 */
+    fun dismissPreflight() = dismissPreflightAndAdvance()
 
-    /** 用户确认后无视阻塞项直接启动 */
+    /**
+     * 正在执行修复的标记。
+     *
+     * 修复动作会写配置并**重新启动**，整个过程要几百毫秒到几秒。用户看不到反馈时
+     * 会连点按钮 —— 旧实现每点一次都走一遍 `applyPreflightFix`：重复写 `eula=true`、
+     * 重复提交两次 `startInstance`，于是第二次启动被 `guardActiveStates` 挡掉并
+     * 往日志里写一行"已处于启动中，忽略重复启动"，看起来像"点了没反应"。
+     */
+    private val _fixing = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val fixing: kotlinx.coroutines.flow.StateFlow<Boolean> = _fixing
+
+    /** 用户确认后无视阻塞项直接启动；同时把它从体检队列里摘掉 */
     fun startInstanceAnyway(instance: ServerInstance) {
-        _preflight.value = PreflightState.Idle
+        val cur = _preflight.value
+        if (cur is PreflightState.Blocked) {
+            // 从队列（含队首）里移除这个实例，剩下的继续排队
+            val rest = cur.pending.filter { it.instanceId != instance.id }
+            if (cur.instanceId == instance.id) {
+                _preflight.value = if (rest.isEmpty()) PreflightState.Idle
+                else PreflightState.Blocked(rest[0].instanceId, rest[0].instanceName,
+                    rest[0].issues, rest.drop(1))
+            } else {
+                _preflight.value = cur.copy(pending = rest)
+            }
+        } else {
+            _preflight.value = PreflightState.Idle
+        }
         startInstance(instance, skipPreflight = true)
     }
 
@@ -502,6 +524,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
         // 电池优化白名单：首次启动服务端时自动弹系统请求（防止后台被杀）；拒绝可去设置页重试
         requestBatteryWhitelistOnce()
         container.appScope.launch {
+            // **整个启动流程兜底**：任何未预料的异常都必须变成"看得见的失败"。
+            // 之前 launch 里没有 try，一旦抛异常协程直接结束 ——
+            // 不启动、不报错、界面毫无反应，用户只能看到"点了没反应"。
+            // 提权/IO/状态机哪一环出问题都不该让请求静默消失。
+            try {
             // 启动前体检：把**必然失败**的配置拦下来，而不是等 30 秒后发现起不来。
             // 读文件（eula.txt / jar 大小 / 磁盘）是 IO，必须在 IO 线程。
             // 环境还没部署时**不能**做常规体检：核心 jar / eula / 端口这些检查都假定
@@ -509,13 +536,87 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
             // 这时拦下来等于拦掉首次启动 —— 用户看到的是"点启动没反应"。
             val envReady = env.state.value == ProotEnvironment.State.READY
             if (!skipPreflight && envReady) {
-                val issues = withContext(Dispatchers.IO) { preflightIssues(instance) }
+                // **体检本身绝不能挡住启动**。
+                // 旧实现直接 `withContext(IO) { preflightIssues(instance) }`，
+                // 而 preflightIssues 里有几处未包裹的 IO（ServerProperties.load、
+                // dir.listFiles）。目录被外部删除、properties 损坏时会抛异常，
+                // 异常从 launch 协程逃出去 → 整个启动流程**静默消失**：
+                // 不启动、不报错、界面毫无反应。用户看到的就是"点了没反应"。
+                // 体检是"帮忙"，它出问题时必须放行，而不是把启动一起拖下水。
+                val issues = withContext(Dispatchers.IO) {
+                    runCatching { preflightIssues(instance) }
+                        .onFailure { android.util.Log.w("KazeApp", "启动前体检失败，跳过体检直接启动", it) }
+                        .getOrDefault(emptyList())
+                }
                 if (ServerPreflightCheck.hasBlocker(issues)) {
-                    _preflight.value = PreflightState.Blocked(instance.id, instance.name, issues)
+                    enqueueBlocked(instance.id, instance.name, issues)
                     return@launch
                 }
             }
             serverManager.start(instance)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e   // 取消不是失败，别把它变成一条假错误
+            } catch (e: Exception) {
+                // 启动请求失败必须有声音：写进控制台，让用户在同一个地方看到原因
+                android.util.Log.e("KazeApp", "启动实例失败：${instance.name}", e)
+                runCatching {
+                    serverManager.reportStartFailure(
+                        instance,
+                        e.message ?: e::class.simpleName ?: "未知错误",
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * 把被拦下的启动请求**排队**，而不是直接覆盖当前弹窗。
+     *
+     * 旧实现 `_preflight.value = Blocked(...)` 覆盖式赋值：实例 A 的弹窗还在，
+     * 用户又去启动实例 B（也被拦），A 的请求就被静默丢弃 —— 既不启动也不提示。
+     */
+    private fun enqueueBlocked(
+        instanceId: String,
+        instanceName: String,
+        issues: List<ServerPreflightCheck.Issue>,
+    ) {
+        val cur = _preflight.value
+        if (cur is PreflightState.Blocked) {
+            // 同一实例重复触发：用新的 issues 替换队首，不堆积
+            if (cur.instanceId == instanceId) {
+                _preflight.value = cur.copy(instanceName = instanceName, issues = issues)
+                return
+            }
+            // 已在队列里：同样替换，不重复入队
+            val idx = cur.pending.indexOfFirst { it.instanceId == instanceId }
+            val newPending = if (idx >= 0) {
+                cur.pending.toMutableList().also {
+                    it[idx] = PreflightState.PendingPreflight(instanceId, instanceName, issues)
+                }
+            } else {
+                cur.pending + PreflightState.PendingPreflight(instanceId, instanceName, issues)
+            }
+            _preflight.value = cur.copy(pending = newPending)
+            return
+        }
+        _preflight.value = PreflightState.Blocked(instanceId, instanceName, issues)
+    }
+
+    /**
+     * 关掉当前弹窗；队列里还有别的实例就自动弹下一个。
+     *
+     * 队列中的实例**不会**被自动启动 —— 用户关掉 A 的弹窗不代表同意 B 启动，
+     * 仍然要为 B 单独确认一次。
+     */
+    fun dismissPreflightAndAdvance() {
+        val cur = _preflight.value
+        _preflight.value = if (cur is PreflightState.Blocked && cur.pending.isNotEmpty()) {
+            val next = cur.pending.first()
+            PreflightState.Blocked(
+                next.instanceId, next.instanceName, next.issues, cur.pending.drop(1),
+            )
+        } else {
+            PreflightState.Idle
         }
     }
 
@@ -527,11 +628,31 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
         val coreJar = runCatching {
             dir.listFiles()?.firstOrNull { it.isFile && it.name.endsWith(".jar") }
         }.getOrNull()
-        val others = instanceStore.instances.value
-            .filter { it.id != instance.id }
-            .mapNotNull { ServerProperties.load(it.dir)["server-port"]?.toIntOrNull() }
-            .toSet()
+        // 读其它实例的端口：目录可能已被外部删除、properties 可能损坏。
+        // 之前这里没有 runCatching，异常会一路逃出协程把启动一起带走。
+        val others = runCatching {
+            instanceStore.instances.value
+                .filter { it.id != instance.id }
+                .mapNotNull { ServerProperties.load(it.dir)["server-port"]?.toIntOrNull() }
+                .toSet()
+        }.getOrDefault(emptySet())
         val diskFree = runCatching { dir.usableSpace }.getOrDefault(0L)
+        // jar 魔数：镜像返回 HTML 错误页时常有几十 KB，只看字节数判不出来
+        val zipHead = runCatching {
+            coreJar?.inputStream()?.use { ins ->
+                val buf = ByteArray(4)
+                val n = ins.read(buf)
+                if (n == 4) buf else null
+            }
+        }.getOrNull()
+        val port = runCatching {
+            ServerProperties.load(dir)["server-port"]?.toIntOrNull() ?: 25565
+        }.getOrDefault(25565)
+        // 本机端口占用检测：只在非 Loopback 冲突检查之外补一层
+        val systemPortBusy = runCatching {
+            // 端口 <= 1023 的非法值交给 port_invalid 处理，不必探测
+            port in 1024..65535 && isPortBusy(port)
+        }.getOrDefault(false)
         // 三态：文件不存在 = null（未知，服务端首启才生成），存在才判 true/false。
         // 不能直接把 isAccepted 当三态用 —— 它对不存在的文件返回 false，
         // 会把每个新实例都判成"未接受 EULA"，从而拦掉所有首次启动。
@@ -546,14 +667,38 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
                 mcVersion = instance.mcVersion,
                 javaMajor = instance.javaMajor,
                 memoryMb = instance.memoryMb,
-                port = ServerProperties.load(dir)["server-port"]?.toIntOrNull() ?: 25565,
+                port = port,
                 otherPorts = others,
                 eulaAccepted = eula,
                 coreJarExists = coreJar != null,
                 coreJarBytes = coreJar?.length() ?: 0L,
                 freeDiskBytes = diskFree,
+                coreJarLooksLikeZip = zipHead?.let { ServerPreflightCheck.looksLikeZip(it) },
+                portUsedBySystem = systemPortBusy,
             ),
         )
+    }
+
+    /**
+     * 端口是否已被本机**任何**进程占用（含本应用残留的服务端进程）。
+     *
+     * 用"尝试绑定"判断，而不是读 `/proc/net/tcp`：后者在非 root 设备上
+     * 读不到别的 UID 的连接，而且 Android 10+ 对 `/proc/net` 有限制。
+     * 绑定失败即视为被占用 —— 这正是服务端启动时会遇到的同一条件。
+     *
+     * 注意检测后要立刻关掉，否则自己反而占住了这个端口。
+     */
+    private fun isPortBusy(port: Int): Boolean = try {
+        java.net.ServerSocket().use { s ->
+            s.reuseAddress = false
+            s.bind(java.net.InetSocketAddress("0.0.0.0", port), 1)
+            false // 能绑上 = 没被占
+        }
+    } catch (e: java.io.IOException) {
+        true
+    } catch (e: SecurityException) {
+        // 没权限探测时按"未占用"处理：不能因为探测失败就拦住启动
+        false
     }
 
     /**
@@ -563,34 +708,40 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
      * 如果还有别的阻塞项，会再弹一次（用户能看到剩余问题，而不是"修了一个又冒出另一个"）。
      */
     fun applyPreflightFix(instance: ServerInstance, fix: ServerPreflightCheck.Fix) {
+        // 幂等闸门：修复期间重复点击直接丢弃（见 [_fixing] 的说明）
+        if (!_fixing.compareAndSet(expect = false, update = true)) return
         container.appScope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    when (fix) {
-                        is ServerPreflightCheck.Fix.SetJava ->
-                            instanceStore.setJavaMajor(instance.id, fix.major)
-                        is ServerPreflightCheck.Fix.SetMemory ->
-                            instanceStore.setMemory(instance.id, fix.mb)
-                        is ServerPreflightCheck.Fix.SetPort -> {
-                            val props = ServerProperties.load(instance.dir)
-                            ServerProperties.save(instance.dir, props + ("server-port" to fix.port.toString()))
-                        }
-                        ServerPreflightCheck.Fix.WriteEula ->
-                            EulaHandler.accept(instance.dir)
-                        ServerPreflightCheck.Fix.RedownloadCore -> {
-                            // 重新下载是完整流程（选版本/下载/校验），这里只清掉坏 jar，
-                            // 让用户回到「核心更新」卡片重新下 —— 不在体检里塞整条下载链。
-                            instance.dir.listFiles()
-                                ?.filter { it.isFile && it.name.endsWith(".jar") && it.length() < 64L * 1024L }
-                                ?.forEach { it.delete() }
+            try {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        when (fix) {
+                            is ServerPreflightCheck.Fix.SetJava ->
+                                instanceStore.setJavaMajor(instance.id, fix.major)
+                            is ServerPreflightCheck.Fix.SetMemory ->
+                                instanceStore.setMemory(instance.id, fix.mb)
+                            is ServerPreflightCheck.Fix.SetPort -> {
+                                val props = ServerProperties.load(instance.dir)
+                                ServerProperties.save(instance.dir, props + ("server-port" to fix.port.toString()))
+                            }
+                            ServerPreflightCheck.Fix.WriteEula ->
+                                EulaHandler.accept(instance.dir)
+                            ServerPreflightCheck.Fix.RedownloadCore -> {
+                                // 重新下载是完整流程（选版本/下载/校验），这里只清掉坏 jar，
+                                // 让用户回到「核心更新」卡片重新下 —— 不在体检里塞整条下载链。
+                                instance.dir.listFiles()
+                                    ?.filter { it.isFile && it.name.endsWith(".jar") && it.length() < 64L * 1024L }
+                                    ?.forEach { it.delete() }
+                            }
                         }
                     }
                 }
+                dismissPreflightAndAdvance()
+                // 重新读一次实例（配置刚改过）：setMemory/setJavaMajor 会写回 store
+                val fresh = instanceStore.get(instance.id) ?: instance
+                startInstance(fresh, skipPreflight = false)
+            } finally {
+                _fixing.value = false
             }
-            _preflight.value = PreflightState.Idle
-            // 重新读一次实例（配置刚改过）：setMemory/setJavaMajor 会写回 store
-            val fresh = instanceStore.get(instance.id) ?: instance
-            startInstance(fresh, skipPreflight = false)
         }
     }
 

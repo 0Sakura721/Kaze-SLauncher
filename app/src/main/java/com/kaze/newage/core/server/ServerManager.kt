@@ -56,6 +56,18 @@ interface ServerManager {
     fun sendCommand(instance: ServerInstance, command: String)
 
     /**
+     * 把一条**启动请求失败**写进该实例的控制台。
+     *
+     * 为什么需要：`start()` 由 UI 层在协程里调用，UI 那层的异常此前是**静默吞掉**的
+     * （launch 里没有 try）—— 用户点「启动服务端」，既不启动也不报错，界面毫无反应。
+     * 现在 UI 层把所有意外都兜住并调这个方法，失败原因出现在用户会去看的地方
+     * （控制台），而不是只留在 logcat 里。
+     *
+     * 默认实现为空：测试里的假 ServerManager 不需要它。
+     */
+    fun reportStartFailure(instance: ServerInstance, reason: String) {}
+
+    /**
      * 实例已被删除：释放只属于它的常驻状态（控制台缓冲、运行时长流、状态表条目）。
      *
      * 这三张表都是按 instanceId 长期持有的（控制台与时长流必须跨"停止→再启动"存活，
