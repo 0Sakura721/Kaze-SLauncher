@@ -11,6 +11,69 @@
 
 ---
 
+## [0.11.0] - 2026-11-29
+
+两个新功能，围绕同一个痛点：**服务器起不来，而用户不知道为什么**。
+
+以前启动失败只打一句「进程 30 秒内退出（环境或配置问题）」，用户只能把日志贴出来问。
+而实际能让服务端失败的原因就那么几种，每种都有特征明确的日志与确定的前置条件。
+
+### Added
+
+- **启动前体检**（预防）
+  点「启动」时先做一次检查，把**必然失败**的配置拦下来 —— 不用等 30 秒、翻日志、再来一遍。
+  六项检查，全部在启动前就确定：
+
+  | 检查 | 不处理会怎样 |
+  |---|---|
+  | Java 主版本 vs 核心要求 | 必然 `UnsupportedClassVersionError` |
+  | 内存低于可运行下限 | 必然 `OutOfMemoryError` |
+  | 端口与其它实例冲突 | 必然 `Address already in use` |
+  | `eula.txt` 未接受 | 服务端必退 |
+  | 核心 jar 缺失/只有几百字节 | 下载失败留下的错误页 |
+  | 磁盘空间不够放下世界 | 在世界写到一半时炸，**会把世界写坏** |
+
+  每条阻塞项带**具体文案的修复按钮**（「改成 Java 17」/「改用端口 25566」），
+  点了直接执行并**自动重试启动**；有剩余问题会再弹一次，用户能看到还剩什么。
+  保留「仍然启动」出口 —— 自定义 jar 等情况下判断可能不准，不能把用户锁死。
+
+- **启动失败诊断**（事后）
+  服务端真的退出了，从控制台尾部日志精确归类原因：
+
+  | 原因 | 特征 |
+  |---|---|
+  | 核心损坏 / 主类不对 | `Could not find or load main class`、`corrupt jarfile` |
+  | Java 版本太低 | `UnsupportedClassVersionError`、`compiled by a more recent version` |
+  | 内存不足 | `OutOfMemoryError`、`Java heap space`、`GC overhead` |
+  | 端口占用 | `Address already in use`、`FAILED TO BIND TO PORT` |
+  | EULA 未同意 | `You need to agree to the EULA` |
+  | 模组依赖缺失 | `Missing or unsupported mandatory dependencies` |
+  | 世界损坏 | `Failed to load world`、`region file corrupted` |
+
+  输出三行：**原因** + **现场**（命中的那行日志，去时间戳、截断 120 字符）+
+  **可以试试**（修复建议）。识别不出时保留原来的通用提示，不硬编原因。
+
+### Fixed
+
+- **`suggestMemory` 会把 1024 算回 1024**
+  `((base * 1.5) / 1024).toInt() * 1024`：1024 → 1536/1024=1.5 → `toInt()`=1 → 1024。
+  于是「内存不足」的诊断会给出「改成 1024 MB」，而用户当前就是 1024 MB ——
+  点了什么都不会变。改为整数运算 `base * 3 / 2`（1024→1536、2048→3072），仍封顶 8GB。
+
+- **Compose 里读 `StateFlow.value`**（lint `StateFlowValueCalledInComposition`）
+  体检弹窗原先用 `viewModel.instances.value` 查实例，不会触发重组 ——
+  修复动作改了配置后弹窗仍基于过期数据。改用 `collectAsStateWithLifecycle()` 订阅。
+
+### Notes
+
+- 累计测试：**955 个用例 / 103 个测试文件**（本轮新增 62 个：
+  `StartupDiagnostics` 26 + `ServerPreflightCheck` 26 + 边界与回归）。
+- 两个模块的分工：体检是**预防**（配置确定的必然失败），诊断是**事后**（真实日志倒推）。
+  两者的修复动作种类对齐，但语义不同 —— 体检给的是**已确定**的目标值，
+  诊断给的是**建议**（因为日志无法确定用户想要哪套配置）。
+
+---
+
 ## [0.10.12] - 2026-11-29
 
 把之前判定为「成本过高」的两个模块也补上了测试。
