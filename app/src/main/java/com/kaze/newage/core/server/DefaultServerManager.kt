@@ -273,6 +273,15 @@ class DefaultServerManager(
         }
         slot.manualStop = false
         slot.setState(ServerState.Starting)
+        // **启动看门狗**：状态卡在 Starting 是一种"死状态" ——
+        // UI 侧 busy=true → 点启动只弹「正在启动，请稍候」什么都不做，
+        // 而这个状态没有任何自动退出的路径（协程被取消 / 某个 suspend 永不返回）。
+        // 看门狗到点后如果**进程仍不存在**、状态仍是 Starting，就落到 Error
+        // 并在控制台说明，让用户能再点一次。
+        //
+        // 15 分钟：环境部署 + apt 装 Java + Forge 安装器是真实的长流程，
+        // 取得太短会误伤正常启动。
+        startWatchdog(slot)
         // 一启动就保活：环境部署/Java 安装可能耗时数分钟，期间应用退后台也不能被杀
         startGuard(instance)
 
@@ -781,6 +790,19 @@ class DefaultServerManager(
         // 用 systemConsole 兜底，保证这条消息一定能被用户看到。
         val console = slots[instance.id]?.console ?: systemConsole
         runCatching { console.emit("> 启动失败：$reason", LineType.Error) }
+        // **同时把状态从 Starting 复位**。
+        // 卡在 Starting 是最糟的状态：UI 侧 `isBusy()` 为真 → 点启动只弹
+        // 「正在启动，请稍候」什么也不做，而应用内没有任何复位入口，
+        // 这个实例从此再也起不来（除非重启应用，因为状态是内存态）。
+        // 失败必须落到 Error，让用户能再点一次。
+        slots[instance.id]?.let { slot ->
+            if (slot.state.value == ServerState.Starting ||
+                slot.state.value == ServerState.FirstRun ||
+                slot.state.value == ServerState.AcceptingEula
+            ) {
+                runCatching { slot.setState(ServerState.Error) }
+            }
+        }
     }
 
     override fun sendCommand(instance: ServerInstance, command: String) {
@@ -967,6 +989,42 @@ class DefaultServerManager(
         // 以"当前全部活跃实例"为准聚合（本实例已 setState 过，slots 里能查到）
         updateGuard(slots.values.filter { it.state.value in guardActiveStates })
     }
+
+    /**
+     * 启动看门狗：防止状态永久卡在 `Starting`。
+     *
+     * `Starting` 是 UI 眼里的"忙"状态：`isBusy()` 为真 → 点启动只弹一句
+     * 「正在启动，请稍候」什么也不做，而应用内**没有任何复位入口**。
+     * 只要有一次启动流程被取消或某个 suspend 永不返回，这个实例就永久起不来了
+     * （状态是内存态，重启应用才能恢复）—— 用户看到的就是"点了没任何作用"。
+     *
+     * 到点判定条件：**进程仍不存在且状态仍是 Starting**。真有进程在跑就不动它。
+     */
+    private fun startWatchdog(slot: RuntimeSlot) {
+        val instanceId = slot.instance.id
+        scope.launch {
+            delay(START_WATCHDOG_MS)
+            val st = slots[instanceId] ?: return@launch
+            if (st !== slot) return@launch          // 槽位已被替换，别动新的
+            val s = slot.state.value
+            if (s != ServerState.Starting && s != ServerState.FirstRun) return@launch
+            if (slot.process?.isAlive == true) return@launch   // 真在跑，不打扰
+            slot.log(
+                "> 启动超时（${START_WATCHDOG_MS / 60_000} 分钟仍停在「${s.name}」且没有进程），已复位为失败",
+                LineType.Error,
+            )
+            slot.log(">   可以再点一次「启动服务端」重试；若反复超时请把上面的日志发出来", LineType.Warn)
+            slot.setState(ServerState.Error)
+            runCatching {
+                if (slots.values.none { it.state.value in guardActiveStates }) {
+                    com.kaze.newage.core.service.ServerGuardService.stop(appContext)
+                }
+            }
+        }
+    }
+
+    /** 启动看门狗超时：15 分钟（部署 + 装 Java + Forge 安装是真实的长流程） */
+    private val START_WATCHDOG_MS = 15L * 60 * 1000
 
     // ── 内部工具 ──
     private suspend fun waitFor(timeoutMs: Long = 300_000, condition: () -> Boolean): Boolean {

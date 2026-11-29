@@ -165,9 +165,21 @@ class HomeScreen(private val host: ShellHost) : ScreenRoot(host.context) {
 
     private fun toggleFocused() {
         val target = focused() ?: run { openCreate(); return }
-        when (val state = stateOf(target)) {
+        val state = stateOf(target)
+        when (state) {
             ServerState.Running, ServerState.Stopping -> host.stop(target)
-            else -> if (state.isBusy()) host.toast(t("正在%s，请稍候", state.toLabel())) else host.start(target)
+            // **busy 状态不能只是弹个 toast 就完事**。
+            // 旧实现在 Starting / FirstRun / AcceptingEula 下只 toast「正在…，请稍候」，
+            // 然后什么都不做。一旦状态因为异常/协程被取消而**卡在 Starting**，
+            // 之后每次点启动都只闪一下提示 —— 用户看到的就是「点了没有任何作用」，
+            // 而且没有任何办法自救（应用内没有复位状态的入口）。
+            //
+            // 现在：busy 时先说清正在做什么，并给一个**明确的出路**（看控制台 / 强制复位）。
+            ServerState.Starting, ServerState.FirstRun, ServerState.AcceptingEula -> {
+                host.openConsoleAction(target)
+                host.toast(t("正在%s，已打开控制台；若长时间无进展可在控制台中止", state.toLabel()))
+            }
+            else -> host.start(target)
         }
     }
 
