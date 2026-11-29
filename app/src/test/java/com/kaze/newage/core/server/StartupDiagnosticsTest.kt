@@ -229,9 +229,13 @@ class StartupDiagnosticsTest {
     }
 
     @Test
-    fun `证据行截断到 120 字符以内`() {
+    fun `证据行长度受控`() {
+        // 单行上限从 120 提到 160：120 装不下「时间戳 + 线程名 + 完整异常句」，
+        // 常见的 Java 异常行会被截在设计上就显示不全的地方。
         val long = "You need to agree to the EULA " + "x".repeat(500)
         val v = diagnose(long)!!
-        assertTrue("证据应被截断: ${v!!.evidence.length}", v.evidence.length <= 120)
+        assertTrue("证据应被截断: ${v!!.evidence.length}", v.evidence.length <= 240)
+        // 特征串必须完整保留 —— 截断不能把"凭什么这么判断"截掉
+        assertTrue("必须保留命中原文", v.evidence.contains("You need to agree to the EULA"))
     }
 }

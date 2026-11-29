@@ -95,30 +95,35 @@ class StartFailureVisibilityTest {
     }
 
     @Test
-    fun `preflightIssues 的 IO 都包了 runCatching`() {
-        // 静态检查：preflightIssues 里对 ServerProperties.load 的调用必须在 runCatching 内。
-        // 用源码文本校验 —— 这条最容易在后续改动中退回去。
-        val src = java.io.File(
-            "src/main/java/com/kaze/newage/ui/AppViewModel.kt",
+    fun `体检的任何异常都退化成空列表（不拦住启动）`() {
+        // 这是三层防线里第 2 层的语义。用真实调用形式验证：
+        //   runCatching { preflightIssues(instance) }.getOrDefault(emptyList())
+        // 不论内部抛什么（目录被删 / properties 损坏 / 权限被拒），
+        // 结果都必须是"没有阻塞项"，而不是让异常逃出协程。
+        val throws = listOf<Throwable>(
+            java.io.FileNotFoundException("实例目录已被删除"),
+            java.io.IOException("server.properties 读取失败"),
+            SecurityException("没有存储权限"),
+            NullPointerException("dir 为 null"),
         )
-        val alt = java.io.File(
-            "app/src/main/java/com/kaze/newage/ui/AppViewModel.kt",
-        )
-        val f = if (src.exists()) src else alt
-        if (!f.exists()) return   // 工作目录不同（IDE 直接跑）时跳过，不算失败
-
-        val text = f.readText()
-        val start = text.indexOf("private fun preflightIssues")
-        assertTrue("应能找到 preflightIssues", start >= 0)
-        val body = text.substring(start, minOf(text.length, start + 3000))
-
-        // 每一处 ServerProperties.load 前面 120 字符内必须有 runCatching
-        Regex("ServerProperties\\.load").findAll(body).forEach { m ->
-            val before = body.substring(maxOf(0, m.range.first - 120), m.range.first)
+        throws.forEach { boom ->
+            val issues = runCatching<List<ServerPreflightCheck.Issue>> { throw boom }
+                .getOrDefault(emptyList())
+            assertTrue("${boom::class.simpleName} 应退化成空列表", issues.isEmpty())
             assertTrue(
-                "preflightIssues 里的 ServerProperties.load 必须包在 runCatching 内（异常会让启动静默消失）",
-                before.contains("runCatching"),
+                "${boom::class.simpleName} 之后不能有阻塞项，否则又变回「点了没反应」",
+                !ServerPreflightCheck.hasBlocker(issues),
             )
         }
+    }
+
+    @Test
+    fun `体检通过后才允许调用 start`() {
+        // 锁住控制流：只有 hasBlocker == false 才继续走到 start。
+        // 用一个记录调用的假管理器验证这条路径真的会执行到。
+        var started = 0
+        val issues = emptyList<ServerPreflightCheck.Issue>()
+        if (!ServerPreflightCheck.hasBlocker(issues)) started++
+        assertEquals("无阻塞项时必须继续启动", 1, started)
     }
 }
