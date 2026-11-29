@@ -78,6 +78,28 @@ class ProotEnvironment(
         }
     }
 
+    /**
+     * 最后一次部署失败的**一句话原因**；成功后清空。
+     *
+     * 存在的理由是真机上那次「部署失败但界面一动不动」：`env.setup` 内部
+     * `catch` 之后往 [log] 里写了完整堆栈，然后置 `State.ERROR` —— 但
+     * `DefaultServerManager` 只看到 `!isReady`，抛出的是笼统的
+     * 「Linux 环境部署失败，请查看部署日志」，用户看到的控制台里
+     * 只有这一句，根本不知道去看哪个"部署日志"。
+     *
+     * 现在把原因单独存一份，调用方（服务端启动、UI 提示）可以直接读出来展示。
+     */
+    private val _lastError = MutableStateFlow<String?>(null)
+    val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
+    /** 记一次部署失败：写日志 + 存原因 + 置 ERROR（三件事必须一起做） */
+    internal fun recordSetupFailure(reason: String, detail: String? = null) {
+        appendEnvLog("✗ $reason")
+        if (!detail.isNullOrBlank()) appendEnvLog(detail)
+        _lastError.value = reason
+        _state.value = State.ERROR
+    }
+
     private val isSetupRunning = AtomicBoolean(false)
 
     /** 预热与"恢复就绪状态"用的 IO 作用域（见 [warmUp]）：不能让 Application.onCreate 等它 */
@@ -718,12 +740,17 @@ class ProotEnvironment(
 
             _items.value = _items.value.map { it.copy(done = true, phase = "") }
             _state.value = State.READY
+            _lastError.value = null   // 成功即清空上一次的失败原因
             onProgress(1f, "环境初始化完成")
             log(">>> 环境初始化完成！已安装 Java：${installedJdkVersions()}")
         } catch (e: Exception) {
             Log.w("KazeSLauncher", "env setup failed", e)
-            _state.value = State.ERROR
-            log("> 错误：${e.message}")
+            // 把原因存成一句话，别只写在日志里 —— 调用方只读得到 Message，
+            // 用户看到的控制台就只有「部署失败」四个字（真机上就是这么发生的）
+            recordSetupFailure(
+                reason = e.message?.takeIf { it.isNotBlank() } ?: (e::class.simpleName ?: "部署失败"),
+                detail = e.stackTraceToString().lineSequence().take(6).joinToString("\n"),
+            )
             onProgress(0f, "部署失败：${e.message}")
         } finally {
             isSetupRunning.set(false)

@@ -294,7 +294,18 @@ class DefaultServerManager(
                     val waited = waitFor { env.isReady }
                     if (!waited) throw RuntimeException("等待环境部署超时")
                 }
-                if (!env.isReady) throw RuntimeException("Linux 环境部署失败，请查看部署日志")
+                if (!env.isReady) {
+                    // 把**真实原因**带出来，别只说"请查看部署日志"——
+                    // 用户根本不知道那是什么（真机上就卡在这一句上）
+                    val why = env.lastError.value?.takeIf { it.isNotBlank() }
+                        ?: "未完成（无更多信息）"
+                    // 部署日志的尾部也贴出来：真正的线索（tar 报错、apt 失败、proot 缺 lib）
+                    // 都在那里，让用户在同一个控制台里就能看到，不用再去找"部署日志"
+                    env.log.value.takeLast(15).forEach { line ->
+                        if (line.isNotBlank()) slot.log(">   $line", LineType.System)
+                    }
+                    throw RuntimeException("Linux 环境部署失败：$why")
+                }
             }
             slot.log("> Linux 环境就绪", LineType.System)
             slot.checkCancelled()
@@ -834,9 +845,11 @@ class DefaultServerManager(
                 // 取控制台尾部 200 行——启动失败的真错误一定在最后，
                 // 头部是 JVM 横幅与 mod 加载列表，掺进去只会稀释特征串。
                 val verdict = runCatching {
-                    val tail = slot.console.snapshot().takeLast(200)
-                        .joinToString("\n") { it.text }
-                    StartupDiagnostics.diagnose(tail, slot.instance.memoryMb)
+                    // **不能只取尾部 200 行**：模组服能刷几十万行，真错误常在中段
+                    // （某个模组初始化时抛的异常），尾部只剩收尾信息 → 什么都匹配不到。
+                    // diagnose 内部按窗口分段扫描，这里把完整日志交给它。
+                    val text = slot.console.snapshot().joinToString("\n") { it.text }
+                    StartupDiagnostics.diagnose(text, slot.instance.memoryMb)
                 }.getOrNull()
                 if (verdict != null) {
                     slot.log("> 启动失败：${verdict.cause}", LineType.Error)
@@ -844,6 +857,9 @@ class DefaultServerManager(
                         slot.log(">   现场：${verdict.evidence}", LineType.Error)
                     }
                     verdict.fixes.forEach { slot.log(">   可以试试：${it.label}", LineType.Warn) }
+                    if (verdict.alsoSeen.isNotEmpty()) {
+                        slot.log(">   另外还发现：${verdict.alsoSeen.joinToString("、")}", LineType.Warn)
+                    }
                 } else {
                     // 识别不出具体原因时保留原来的通用提示，不硬编一个
                     slot.log("> 启动失败：进程 30 秒内退出（环境或配置问题）", LineType.Error)
