@@ -11,6 +11,71 @@
 
 ---
 
+## [0.11.6] - 2026-11-29
+
+后台保活：国产 ROM 的冻结**不是 AOSP 电池优化白名单能解决的**。
+
+### 现象
+
+服务端跑起来后应用被系统限制甚至冻结。最容易被冻结的是**部署阶段** ——
+解压 rootfs（几百 MB）+ `apt-get install` 装 JDK + Forge 安装器拉依赖，
+动辄十几分钟。
+
+被冻结的表现特别难自查：
+
+- 进度条停在某个百分比不动
+- 进程没死、通知还在
+- **logcat 里什么都没有**（冻结不是崩溃，不留下异常）
+
+用户只会觉得「应用卡死了」。
+
+### 根因
+
+之前只做了一次 `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 就以为完事。
+但 `isIgnoringBatteryOptimizations` **只覆盖 AOSP 的 Doze**：
+
+| 层级 | 管控 | 能否用 API 查 |
+|---|---|---|
+| AOSP | Doze / 电池优化 | ✓ `isIgnoringBatteryOptimizations` |
+| vivo | 后台高耗电 | ✗ |
+| OPPO | 智能省电 | ✗ |
+| 小米 | 省电策略 / 自启动 | ✗ |
+
+厂商那套在 AOSP **之上**，必须用户到厂商设置里手动放行 —— 而 vivo 上
+那个 AOSP 开关点了照样冻结。
+
+### Added
+
+- **`BackgroundKeepAlive`**：按 `Build.MANUFACTURER` 识别 vivo/iQOO、
+  OPPO/一加/realme、小米/红米/POCO、华为/荣耀、三星，每家给：
+
+  - 自启动页的**直达 Intent**（厂商私有 Activity）；
+  - 中文**手动路径**（跳转失败时用户能自己找）；
+  - 明确说明"这和上面的电池优化是两个开关，两个都要放开"。
+
+- **清单分两类**
+  - 可自动判断：电池优化、通知权限（后者被隐藏会让前台服务降级）；
+  - 只能用户确认：厂商自启动、最近任务锁定。
+
+  `allRequiredSatisfied()` **不把无法判断的项算进去** —— 否则用户永远看不到
+  「已完成」，反而会忽略整个提示。
+
+- **部署前引导**：`showCreateSheet` → `showKeepAliveThenDeploy` → `showDeployConfirm`。
+  只列**没满足**的项；全部处理过就直接进部署，不打扰用户。
+  点「我已知晓，继续部署」时记下 id（`SettingsPrefs.keepAliveConfirmed`），
+  用 `+=` 合并而不是覆盖 —— 用户可能分两次开完，覆盖会把上一次的确认抹掉。
+
+### Tests
+
+新增 `BackgroundKeepAliveTest`（16 例）：厂商识别（含大小写与子品牌）、
+每家跳转 Intent 的 component/FLAG、手动路径非空、
+清单构成（原生 Android 不出现厂商项）、
+`pending()` / `allRequiredSatisfied()` 的语义。
+
+**累计 1109 个用例 / 113 个测试文件。**
+
+---
+
 ## [0.11.5] - 2026-11-29
 
 「点启动没反应」的**最后一层**：实例目录已丢失。这也解释了为什么
