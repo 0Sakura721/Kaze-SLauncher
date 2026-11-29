@@ -217,23 +217,120 @@ class ShellActivity : ComponentActivity() {
      */
     private fun showCreateSheet() {
         if (!vm.env.isReady) {
-            val sheet = Sheet(this, t("先部署环境"), t("服务端跑在 proot 提供的 Linux 里"), scrollable = false)
-            sheet.add(
-                txt(
-                    t("第一次使用需要下载 Linux 运行时（约 60–200 MB，视架构与网络）。") +
-                        t("中途退出会保留断点，下次接着下。"),
-                    Type.body, ShellTheme.current.ink2,
-                ).apply { setLineSpacing(dp(3f).toFloat(), 1f) },
-            )
-            sheet.buttons(t("开始部署"), {
-                sheet.dismiss()
-                host.toast(t("开始部署环境…"))
-                host.setupEnvironment { host.toast(t("环境就绪，可以新建实例了")) }
-            }, secondaryLabel = t("稍后"), onSecondary = { sheet.dismiss() })
-            sheet.show()
+            // 部署前先处理后台限制：解压 rootfs + apt 装 JDK 动辄十几分钟，
+            // 息屏后被厂商 ROM 冻结的表现是「卡在 47% 不动」，而 logcat 里什么都没有。
+            // 这一步放在"开始部署"之前，用户才有机会先放开限制。
+            showKeepAliveThenDeploy()
             return
         }
         CreateWizard(this, host).show()
+    }
+
+    /**
+     * 部署前的保活检查。
+     *
+     * 只列**没满足**的项；全部满足时直接进部署，不打扰用户。
+     * AOSP 的电池优化可以自动判断，厂商的自启动/后台运行没有 API 可查 ——
+     * 那些项只能给出跳转入口和手动路径，让用户自己去开。
+     */
+    private fun showKeepAliveThenDeploy() {
+        val checks = com.kaze.newage.core.env.BackgroundKeepAlive.checks(this)
+        val pending = com.kaze.newage.core.env.BackgroundKeepAlive.pending(
+            checks,
+            confirmed = vm.uiPrefs.keepAliveConfirmed.value,
+        )
+
+        // 都处理过了：直接部署
+        if (pending.isEmpty()) {
+            showDeployConfirm()
+            return
+        }
+
+        val sheet = Sheet(
+            this,
+            t("先放开后台限制"),
+            t("否则部署会卡在半路不动"),
+            scrollable = true,
+        )
+        sheet.add(
+            txt(
+                t("部署 Linux 环境要解压几百 MB、再联网装 JDK，通常十几分钟。") +
+                    t("这段时间如果息屏，系统可能把应用冻结 —— 表现是进度条停住不动，日志里也没有报错。"),
+                Type.body, ShellTheme.current.ink2,
+            ).apply { setLineSpacing(dp(3f).toFloat(), 1f) },
+        )
+
+        pending.forEach { c ->
+            sheet.add(
+                txt("· ${c.title}", Type.body, ShellTheme.current.ink).apply {
+                    setLineSpacing(dp(2f).toFloat(), 1f)
+                },
+            )
+            sheet.add(
+                txt("  ${c.detail}", Type.micro, ShellTheme.current.ink3).apply {
+                    setLineSpacing(dp(2f).toFloat(), 1f)
+                },
+            )
+            if (!c.canJump && c.manualPath.isNotBlank()) {
+                sheet.add(txt("  路径：${c.manualPath}", Type.micro, ShellTheme.current.ink3))
+            }
+        }
+
+        sheet.buttons(
+            t("去设置"),
+            {
+                // 优先跳厂商自启动页（那是国产 ROM 的关键开关），
+                // 跳不过去就退回 AOSP 电池优化页
+                val jumped = runCatching {
+                    val i = com.kaze.newage.core.env.BackgroundKeepAlive.autostartIntent()
+                    if (i != null) {
+                        startActivity(i)
+                        true
+                    } else false
+                }.getOrDefault(false)
+                if (!jumped) {
+                    runCatching {
+                        startActivity(
+                            com.kaze.newage.core.env.BackgroundKeepAlive
+                                .batteryOptimizationIntent(this),
+                        )
+                    }
+                }
+                sheet.dismiss()
+                host.toast(t("设置回来后可以再点一次「新建服务端」"))
+            },
+            secondaryLabel = t("我已知晓，继续部署"),
+            onSecondary = {
+                // 记下"用户已确认"：厂商项无法自动判断，不记就会每次都弹
+                vm.uiPrefs.markKeepAliveConfirmed(checks.map { it.id }.toSet())
+                sheet.dismiss()
+                showDeployConfirm()
+            },
+        )
+        sheet.show()
+    }
+
+    /** 部署确认 + 开始 */
+    private fun showDeployConfirm() {
+        val sheet = Sheet(
+            this,
+            t("先部署环境"),
+            t("服务端跑在 proot 提供的 Linux 里"),
+            scrollable = false,
+        )
+        sheet.add(
+            txt(
+                t("第一次使用需要下载 Linux 运行时（约 60–200 MB，视架构与网络）。") +
+                    t("中途退出会保留断点，下次接着下。"),
+                Type.body, ShellTheme.current.ink2,
+            ).apply { setLineSpacing(dp(3f).toFloat(), 1f) },
+        )
+        sheet.buttons(t("开始部署"), {
+            sheet.dismiss()
+            host.toast(t("开始部署环境…"))
+            host.setupEnvironment { host.toast(t("环境就绪，可以新建实例了")) }
+        }, secondaryLabel = t("稍后"), onSecondary = { sheet.dismiss() })
+        sheet.show()
     }
 
     private fun isSystemDark(): Boolean =
