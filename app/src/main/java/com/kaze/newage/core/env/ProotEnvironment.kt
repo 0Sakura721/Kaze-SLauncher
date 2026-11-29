@@ -66,7 +66,7 @@ class ProotEnvironment(
      * 十几万行（每行都参与上面的拷贝）。
      */
     private val _log = MutableStateFlow<List<String>>(emptyList())
-    val log: StateFlow<List<String>> = _log.asStateFlow()
+    override val log: StateFlow<List<String>> = _log.asStateFlow()
 
     /** 部署日志保留行数（超出丢最旧；界面上也会说明） */
     private val LOG_KEEP = 2_000
@@ -90,7 +90,7 @@ class ProotEnvironment(
      * 现在把原因单独存一份，调用方（服务端启动、UI 提示）可以直接读出来展示。
      */
     private val _lastError = MutableStateFlow<String?>(null)
-    val lastError: StateFlow<String?> = _lastError.asStateFlow()
+    override val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
     /** 记一次部署失败：写日志 + 存原因 + 置 ERROR（三件事必须一起做） */
     internal fun recordSetupFailure(reason: String, detail: String? = null) {
