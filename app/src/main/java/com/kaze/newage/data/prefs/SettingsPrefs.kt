@@ -133,6 +133,22 @@ emember(path) 缓存位图的话，
     /** 是否已请求过电池优化白名单（只自动弹一次） */
     val batteryPrompted = mutableStateOf(prefs.getBoolean("battery_prompted", false))
 
+    /**
+     * 用户已手动确认过的**后台保活项** id 集合。
+     *
+     * 厂商的自启动 / 后台运行开关**没有 API 可查**（`Build.MANUFACTURER` 只能告诉我们
+     * 该跳哪个页面），所以只能让用户自己确认。不记下来的话每次部署前都会再弹一遍 ——
+     * 而反复提示一个"用户明明已经开过"的开关，会让人干脆忽略整个提示。
+     *
+     * 存成逗号分隔的字符串：项数很少（2~4 个），不值得为它引入 JSON。
+     */
+    val keepAliveConfirmed = mutableStateOf(
+        prefs.getString("keep_alive_confirmed", "").orEmpty()
+            .split(',')
+            .filter { it.isNotBlank() }
+            .toSet(),
+    )
+
     /** 背景模糊强度（0..25） */
     val bgBlur = mutableFloatStateOf(prefs.getFloat("bg_blur", 12f))
 
@@ -826,6 +842,19 @@ emember(path) 缓存位图的话，
     fun setBatteryPrompted(v: Boolean) {
         batteryPrompted.value = v
         prefs.edit().putBoolean("battery_prompted", v).apply()
+    }
+
+    /**
+     * 记下用户已确认过的保活项。
+     *
+     * 用 `+=` 语义合并而不是覆盖：用户可能分两次开完（先开自启动、下次再锁任务卡），
+     * 覆盖会把上一次的确认抹掉，于是又弹一次。
+     */
+    fun markKeepAliveConfirmed(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        val merged = keepAliveConfirmed.value + ids
+        keepAliveConfirmed.value = merged
+        prefs.edit().putString("keep_alive_confirmed", merged.joinToString(",")).apply()
     }
 
     fun setBgBlur(v: Float) {
