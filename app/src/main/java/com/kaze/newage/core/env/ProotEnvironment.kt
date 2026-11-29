@@ -1286,29 +1286,58 @@ class ProotEnvironment(
         if (aptInitialized()) return
         onProgress(0.92f, "补齐 apt 初始化…")
         runCatching { setupAptSources() }
-        val res = runCommand("apt-get update -qq")
-        if (res.isFailure) {
-            _state.value = State.ERROR
-            onProgress(0f, "apt 初始化失败：${res.exceptionOrNull()?.message ?: "未知错误"}")
-            return
+        // 先试主源；主源在部分地区（尤其国内）超时是常态，失败就换镜像重试一次。
+        // 旧实现只试 ports.ubuntu.com，失败即 ERROR —— 用户重试多少次都过不去，
+        // 而且原因只写进日志，界面看到的是"部署失败"四个字。
+        var last: Throwable? = null
+        for ((idx, mirror) in APT_MIRRORS.withIndex()) {
+            if (idx > 0) {
+                appendEnvLog("主源失败，换镜像重试：${mirror.label}")
+                runCatching { setupAptSources(mirror) }
+            }
+            val res = runCommand("apt-get update -qq")
+            if (res.isSuccess) {
+                markAptInitialized()
+                _items.value = _items.value.map { if (it.id == "apt") it.copy(done = true, phase = "") else it }
+                return
+            }
+            last = res.exceptionOrNull()
         }
-        markAptInitialized()
-        _items.value = _items.value.map { if (it.id == "apt") it.copy(done = true, phase = "") else it }
+        val why = last?.message?.takeIf { it.isNotBlank() } ?: "未知错误"
+        recordSetupFailure(
+            reason = "apt 初始化失败（所有镜像都试过了）：$why",
+            detail = last?.stackTraceToString()?.lineSequence()?.take(6)?.joinToString("\n"),
+        )
+        onProgress(0f, "apt 初始化失败：$why")
     }
 
+    /**
+     * 可用的 apt 源，按顺序尝试。
+     *
+     * `ports.ubuntu.com` 是官方源，但国内访问经常超时；镜像源（清华/阿里）
+     * 在同一台机器上通常几秒就完成 —— 差的是一个自动回退，而不是让用户自己去改。
+     */
+    private data class AptMirror(val label: String, val url: String)
+
+    private val APT_MIRRORS = listOf(
+        AptMirror("官方", "http://ports.ubuntu.com/ubuntu-ports/"),
+        AptMirror("清华", "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports/"),
+        AptMirror("阿里云", "https://mirrors.aliyun.com/ubuntu-ports/"),
+    )
+
     /** Ubuntu 24.04 使用 deb822 源格式（ports.ubuntu.com） */
-    private fun setupAptSources() {
+    private fun setupAptSources(mirror: AptMirror = APT_MIRRORS[0]) {
         val sourceFile = File(rootfsDir, "etc/apt/sources.list.d/ubuntu.sources")
-        if (!sourceFile.exists()) {
-            sourceFile.parentFile?.mkdirs()
-            sourceFile.writeText(
-                "Types: deb\n" +
-                    "URIs: http://ports.ubuntu.com/ubuntu-ports/\n" +
-                    "Suites: noble noble-updates noble-backports\n" +
-                    "Components: main universe\n" +
-                    "Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n"
-            )
-        }
+        sourceFile.parentFile?.mkdirs()
+        // **无条件重写**：旧实现只在文件不存在时写，于是换镜像时不生效 ——
+        // 文件早就存在（上一次用官方源写的），用户永远卡在超时的那个源上。
+        sourceFile.writeText(
+            "Types: deb\n" +
+                "URIs: ${mirror.url}\n" +
+                "Suites: noble noble-updates noble-backports\n" +
+                "Components: main universe\n" +
+                "Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n"
+        )
     }
 
     /** gzip 魔数（0x1f 0x8b）检查：拦截镜像返回的 HTML 错误页 */
