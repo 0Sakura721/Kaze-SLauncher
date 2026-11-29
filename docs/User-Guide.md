@@ -305,6 +305,52 @@ No. Instances, worlds and settings live in the app's data directory; an in-place
 
 Include the **diagnostics report** (Settings → Diagnostics → Share) plus the **launch log** of the affected instance. Both are plain text and contain no credentials.
 
+### What the console tells you when a launch fails
+
+Before starting, the app runs a **pre-flight check** for configurations that
+*cannot* work: corrupt core jar, Java too old, memory too low, port taken,
+EULA not accepted, disk nearly full. Each finding comes with a one-tap fix
+labelled with the concrete target value ("Switch to Java 17", "Use port 25566").
+Applying a fix restarts automatically — no second tap needed.
+
+The pre-flight check only runs once the Linux environment is deployed; the very
+first launch has to deploy it first, so it is never blocked there.
+
+If the server still exits, the console prints three lines:
+
+```
+> Launch failed: Port already in use
+>   Evidence: Address already in use
+>   Try: switch to a free port
+```
+
+**Evidence** is the matched raw log line (timestamps stripped) so you can verify
+the conclusion yourself. Extra findings appear as an additional line. When
+nothing matches, the app does **not** guess — it keeps the generic
+"exited within 30 seconds" message.
+
+Recognised causes: broken environment / port taken / EULA not accepted / corrupt
+core / Java too old or too new / missing mod dependencies / out of memory /
+killed by the system / corrupt world. Detection is based on log signatures, and
+the evidence line is always shown alongside the verdict.
+
+### When Linux environment deployment fails
+
+The console spells out the reason and appends the tail of the deployment log:
+
+```
+> Launch failed: Linux environment setup failed: proot runtime missing
+>   Stage 1/3: checking proot runtime (arm64-v8a)
+>   ✗ proot runtime missing
+```
+
+| Console says | Actual cause | What to do |
+|---|---|---|
+| `proot runtime missing` | Wrong ABI package (arm64 build on x86 device) | Install the matching ABI build |
+| `apt init failed (all mirrors tried)` | No network or hijacked DNS | Switch network (Wi-Fi / hotspot) and retry |
+| `deployment interrupted` | Backgrounded / screen locked, task cancelled | Tap start again — it resumes |
+| `rootfs extraction failed` | Storage full or corrupt rootfs | Free up space and retry |
+
 ## License
 
 GNU GPL-3.0. Third-party components are listed in [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).

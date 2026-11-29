@@ -15,6 +15,18 @@ interface LinuxEnvironment {
     /** 环境根目录（rootfs 挂载根） */
     val rootfsDir: File
 
+    /**
+     * 最后一次部署失败的**一句话原因**；成功后为 null。
+     *
+     * 必须在抽象层暴露：`DefaultServerManager` 只拿得到 [LinuxEnvironment]，
+     * 拿不到 `ProotEnvironment` 的私有字段。之前没有这个入口，启动失败时只能
+     * 报一句「请查看部署日志」—— 用户不知道那是什么，等于没有信息。
+     */
+    val lastError: kotlinx.coroutines.flow.StateFlow<String?>
+
+    /** 部署日志（排障用）。启动失败时把它尾部贴进控制台，用户在同一处就能看到线索。 */
+    val log: kotlinx.coroutines.flow.StateFlow<List<String>>
+
     /** 安装/初始化环境（解压 rootfs、设置权限）。耗时操作，应在后台协程中调用。 */
     suspend fun setup(onProgress: (Float, String) -> Unit = { _, _ -> })
 
