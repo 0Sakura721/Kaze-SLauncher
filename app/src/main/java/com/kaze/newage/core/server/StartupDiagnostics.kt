@@ -203,9 +203,15 @@ object StartupDiagnostics {
      */
     fun suggestMemory(currentMb: Int): Int {
         val base = if (currentMb <= 0) 1024 else currentMb
-        val next = ((base * 1.5) / 1024).toInt() * 1024
-        return next.coerceIn(1024, MAX_SUGGEST_MB)
+        // 1.5 倍用整数运算：`(base * 1.5 / 1024).toInt() * 1024` 会把 1024 算回 1024
+        // （1536/1024 = 1.5 → toInt() = 1 → 1024），建议值等于当前值 == 没建议。
+        // base * 3 / 2 天然落在 256MB 的倍数上（1024→1536、2048→3072），无需再对齐。
+        val next = base * 3 / 2
+        return next.coerceIn(MIN_SUGGEST_MB, MAX_SUGGEST_MB)
     }
+
+    /** 内存建议下限：1GB —— 比这更低的服务端基本跑不起来 */
+    private const val MIN_SUGGEST_MB = 1024
 
     /** 内存建议上限：8GB —— 与 MemoryLimits.MAX_MB 一致，再高手机扛不住 */
     private const val MAX_SUGGEST_MB = 8192
