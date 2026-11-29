@@ -269,7 +269,15 @@ object StartupDiagnostics {
         )
     }
 
-    /** cause id → 给用户看的一句话原因 */
+    /**
+     * cause id → 给用户看的一句话原因。
+     *
+     * ## 文案必须和体检对齐
+     * [ServerPreflightCheck] 是**事前**、这里是**事后**，用户会先后看到两处结论。
+     * 同一个问题在两处用不同说法（"端口和其它实例冲突" vs "端口被占用"、
+     * "内存上限太低" vs "内存不足（堆溢出）"）会让人以为是两回事，
+     * 白白多排查一轮。这里统一成同一套术语。
+     */
     private val CAUSE_TEXT: Map<String, String> = mapOf(
         "env_broken" to "Linux 环境没装好（proot / Java 缺失）",
         "port_taken" to "端口被占用",
@@ -278,8 +286,8 @@ object StartupDiagnostics {
         "java_too_old" to "Java 版本太低，跑不了这个核心",
         "java_too_new" to "Java 版本太高，这个核心跑不了",
         "missing_dependency" to "模组依赖缺失或版本不兼容",
-        "out_of_memory" to "内存不足（堆溢出）",
-        "device_killed" to "内存不足，被系统强制回收",
+        "out_of_memory" to "内存上限太低（堆溢出）",
+        "device_killed" to "内存上限太高，被系统强制回收",
         "corrupt_world" to "世界存档损坏",
     )
 

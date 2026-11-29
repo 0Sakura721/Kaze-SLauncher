@@ -36,7 +36,7 @@ class StartupDiagnosticsScanTest {
 
         val v = StartupDiagnostics.diagnose(log, memoryMb = 1024)
         assertNotNull("中段的错误不该被漏掉", v)
-        assertEquals("内存不足（堆溢出）", v!!.cause)
+        assertEquals("内存上限太低（堆溢出）", v!!.cause)
         assertTrue("证据里要有 OOM 原文", v.evidence.contains("OutOfMemoryError", ignoreCase = true))
     }
 
@@ -81,7 +81,7 @@ class StartupDiagnosticsScanTest {
 
         val v = StartupDiagnostics.diagnose(log, memoryMb = 1024)!!
         assertEquals("端口被占用", v.cause)
-        assertTrue("OOM 应出现在 alsoSeen 里", v.alsoSeen.contains("内存不足（堆溢出）"))
+        assertTrue("OOM 应出现在 alsoSeen 里", v.alsoSeen.contains("内存上限太低（堆溢出）"))
     }
 
     @Test
@@ -154,7 +154,7 @@ class StartupDiagnosticsScanTest {
     @Test
     fun `设备被系统杀掉时建议调小内存`() {
         val v = StartupDiagnostics.diagnose("lowmemorykiller: Kill 'com.kaze.newage'")!!
-        assertEquals("内存不足，被系统强制回收", v.cause)
+        assertEquals("内存上限太高，被系统强制回收", v.cause)
         assertTrue(v.fixes.first() is StartupDiagnostics.Fix.LowerMemory)
     }
 

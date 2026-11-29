@@ -743,6 +743,17 @@ class ProotEnvironment(
             _lastError.value = null   // 成功即清空上一次的失败原因
             onProgress(1f, "环境初始化完成")
             log(">>> 环境初始化完成！已安装 Java：${installedJdkVersions()}")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // **协程取消 ≠ 部署失败**。用户切后台/锁屏、系统回收作用域时都会走到这里。
+            // 旧实现同样被 `catch (e: Exception)` 接住，于是：
+            //   1. 界面上出现一个假的「部署失败：Job was cancelled」；
+            //   2. 取消信号被吞掉（CancellationException 必须重抛，否则协程无法正常收尾）。
+            // 现在恢复成「未完成」状态：不标记 ERROR，下次进入会重新尝试。
+            appendEnvLog("部署被中断（应用切到后台或任务被取消），下次启动会继续")
+            _state.value = State.NOT_INITIALIZED
+            _lastError.value = null
+            onProgress(0f, "部署已中断")
+            throw e
         } catch (e: Exception) {
             Log.w("KazeSLauncher", "env setup failed", e)
             // 把原因存成一句话，别只写在日志里 —— 调用方只读得到 Message，
