@@ -49,6 +49,22 @@ object ServerPreflightCheck {
         val coreJarBytes: Long = 0,
         /** 实例目录可用空间（字节）；0 = 未知，不检查 */
         val freeDiskBytes: Long = 0,
+        /**
+         * 核心 jar 的头 4 字节（大端）是否像 ZIP。
+         *
+         * jar 就是 ZIP，头部必须是 `50 4B 03 04`（`PK\x03\x04`）或空档案的
+         * `50 4B 05 06`。镜像返回 HTML 错误页时，文件常有几十 KB —— 用字节数
+         * 判断不出来，只能看魔数。null = 未知（读不到），不判。
+         */
+        val coreJarLooksLikeZip: Boolean? = null,
+        /**
+         * 端口是否已被**本机其它进程**占用（不是本应用的实例）。
+         *
+         * 旧实现只比对「本应用其它实例的端口」，于是手机上有别的服务
+         * （或上一次启动残留的服务端进程）占着 25565 时，体检完全看不出来，
+         * 用户点了启动、等 30 秒、看日志才发现 `Address already in use`。
+         */
+        val portUsedBySystem: Boolean = false,
     )
 
     /** 问题严重度：BLOCKER 一定起不来；WARN 能起来但很可能出问题 */
@@ -127,6 +143,16 @@ object ServerPreflightCheck {
                 detail = "只有 ${s.coreJarBytes} 字节，正常核心至少 64KB",
                 fix = Fix.RedownloadCore,
             )
+        } else if (s.coreJarLooksLikeZip == false) {
+            // 字节数够大但魔数不对：镜像返回的 HTML 错误页常有几十 KB
+            // （"文件不存在"、"服务维护中"都被包成 200），光看大小漏判
+            out += Issue(
+                id = "core_not_zip",
+                severity = Severity.BLOCKER,
+                title = "核心文件不是有效的 jar",
+                detail = "${s.coreJarBytes / 1024} KB，但文件头不像 ZIP —— 多半下到了网页而不是核心",
+                fix = Fix.RedownloadCore,
+            )
         }
 
         // ── 2. Java 主版本 ──
@@ -180,6 +206,16 @@ object ServerPreflightCheck {
                 detail = "端口 ${s.port} 已被另一个实例占用",
                 fix = Fix.SetPort(firstFreePort(s.otherPorts)),
             )
+        } else if (s.portUsedBySystem) {
+            // 和本应用无关的占用：上次崩掉残留的服务端进程、别的 App、
+            // 系统服务。旧实现完全看不到这一类，用户只能等 30 秒后从日志里发现。
+            out += Issue(
+                id = "port_used_by_system",
+                severity = Severity.BLOCKER,
+                title = "端口已被本机其它程序占用",
+                detail = "端口 ${s.port} 正被占用（可能是上次没退干净的服务端）",
+                fix = Fix.SetPort(firstFreePort(s.otherPorts + s.port)),
+            )
         }
 
         // ── 5. EULA ──
@@ -202,7 +238,17 @@ object ServerPreflightCheck {
         }
 
         // ── 6. 磁盘 ──
-        if (s.freeDiskBytes in 1 until WORLD_ESTIMATE_BYTES) {
+        // 分两档：连世界的最小增量（50MB）都不够是 BLOCKER —— 一定会写坏世界；
+        // 不够放下一个完整世界（500MB）只是 WARN —— 能起来，但跑一阵会满。
+        if (s.freeDiskBytes in 1 until MIN_DISK_BYTES) {
+            out += Issue(
+                id = "disk_critical",
+                severity = Severity.BLOCKER,
+                title = "磁盘空间严重不足",
+                detail = "只剩 ${s.freeDiskBytes / 1024 / 1024} MB，服务端一写世界就会失败",
+                fix = null,
+            )
+        } else if (s.freeDiskBytes in MIN_DISK_BYTES until WORLD_ESTIMATE_BYTES) {
             out += Issue(
                 id = "disk_low",
                 severity = Severity.WARN,
@@ -244,6 +290,33 @@ object ServerPreflightCheck {
 
     /** 512MB 这个下限：低于它连原版 1.20 的堆都建不起来 */
     private const val MIN_CORE_JAR_BYTES = 64L * 1024L
+
+    /**
+     * 磁盘"严重不足"的界限：50MB。
+     *
+     * 到这个程度服务端连 `world/level.dat` 都写不下去，写一半失败会把世界写坏 ——
+     * 那是不可逆的损坏，所以判 BLOCKER 而不是 WARN。
+     */
+    private const val MIN_DISK_BYTES = 50L * 1024 * 1024
+
+    /**
+     * 判断文件头是否是 ZIP（jar 的本质）。
+     *
+     * 只接受两种合法头：
+     * - `50 4B 03 04` —— 有内容的 ZIP
+     * - `50 4B 05 06` —— 空档案（合法但没意义，仍算 ZIP）
+     *
+     * 不认 `50 4B 07 08`（分卷）与 `50 4B 01 02`（中央目录），那些出现在
+     * 文件开头说明文件被截断或拼接错误。
+     *
+     * @param head 文件开头的几个字节（至少 4 个）
+     */
+    fun looksLikeZip(head: ByteArray): Boolean {
+        if (head.size < 4) return false
+        if (head[0] != 0x50.toByte() || head[1] != 0x4B.toByte()) return false
+        return (head[2] == 0x03.toByte() && head[3] == 0x04.toByte()) ||
+            (head[2] == 0x05.toByte() && head[3] == 0x06.toByte())
+    }
 
     /** 找第一个没被占用的端口（25565 起，跳过 [used]） */
     fun firstFreePort(used: Set<Int>, start: Int = 25565): Int {

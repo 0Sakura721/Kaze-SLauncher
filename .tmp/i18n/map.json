@@ -1,0 +1,5272 @@
+[
+[
+19,
+"  分享",
+"  Share"
+],
+[
+20,
+"  刷新",
+"  Refresh"
+],
+[
+21,
+"  清空",
+"  Clear"
+],
+[
+22,
+" · 内存 ",
+" · memory "
+],
+[
+23,
+" · 内存读不到（pid ",
+" · memory unreadable (pid "
+],
+[
+24,
+" · 可用 ",
+" · available "
+],
+[
+25,
+" · 在线 ",
+" · online "
+],
+[
+26,
+" · 构建 ",
+" · build "
+],
+[
+27,
+" · 构建未知（旧版本建的实例）",
+" · build unknown (created by an older version)"
+],
+[
+28,
+" · 端口 ",
+" · port "
+],
+[
+29,
+" 人",
+" players"
+],
+[
+30,
+"%s %s 整合包",
+"%s %s modpack"
+],
+[
+31,
+"%s / %s 个实例在跑 · 内存 %s MB",
+"%s / %s instances running · %s MB memory"
+],
+[
+32,
+"%s / %s 行",
+"%s / %s lines"
+],
+[
+33,
+"%s KB · 显示末尾 %s 行",
+"%s KB · showing the last %s lines"
+],
+[
+34,
+"%s · 修改于 %s",
+"%s · modified %s"
+],
+[
+35,
+"%s · 共 %s 个",
+"%s · %s total"
+],
+[
+36,
+"%s 不支持${if (kind == AddonKind.PLUGIN) ",
+""
+],
+[
+37,
+"%s 个%s 有新版本",
+"%s %s have updates"
+],
+[
+38,
+"%s 个在当前核心/MC 版本下没有可用的新版本",
+"%s have no compatible version for the current core / MC version"
+],
+[
+39,
+"%s 个实例待命",
+"%s instances ready"
+],
+[
+40,
+"%s 个文件的路径非法，已跳过",
+"%s files had illegal paths and were skipped"
+],
+[
+41,
+"%s 个模组下载失败（断网或源站删档），可在实例的「模组」页搜索重新安装",
+"%s mods failed to download (offline, or removed upstream). Search and reinstall them from the instance's Mods page"
+],
+[
+42,
+"%s 个纯客户端模组已跳过（服务端装了会崩或没用）",
+"%s client-only mods skipped (useless or harmful on a server)"
+],
+[
+43,
+"%s 个认不出来源，未纳入检查",
+"%s have an unrecognized source and were not checked"
+],
+[
+44,
+"%s 分 %s 秒",
+"%s min %s s"
+],
+[
+45,
+"%s 加载器本项目暂不支持（如 Quilt），已保留包内文件；",
+"This project does not support the %s loader yet (e.g. Quilt); the pack's files were kept"
+],
+[
+46,
+"%s 字节 · 共 %s 行 · 覆盖已有文件时会自动留备份",
+"%s bytes · %s lines · existing files are backed up before overwriting"
+],
+[
+47,
+"%s 安装器下载失败（网络问题？）。首次启动前请手动放入 %s",
+"Failed to download the %s installer (network issue?). Place %s manually before the first start"
+],
+[
+48,
+"%s 安装未完成：%s",
+"%s installation incomplete: %s"
+],
+[
+49,
+"%s 小时 %s 分",
+"%s h %s min"
+],
+[
+50,
+"%s 整合包",
+"%s modpack"
+],
+[
+51,
+"%s 次下载 · ",
+"%s downloads · "
+],
+[
+52,
+"%s 的更多操作",
+"More actions for %s"
+],
+[
+53,
+"%s 的版本信息不全（清单只给了 ${plan.loaderVersion.ifEmpty { ",
+""
+],
+[
+54,
+"%s 行",
+"%s lines"
+],
+[
+55,
+"%s管理",
+"%s management"
+],
+[
+56,
+"%s被加载两遍，所以只能替换）。原文件将被覆盖，无法撤销。",
+"%s would be loaded twice, so it can only be replaced). The original file will be overwritten and cannot be restored."
+],
+[
+57,
+"0.0.0.0 局域网内均可访问，127.0.0.1 仅本机；端口被占用时",
+"0.0.0.0 is reachable from your LAN, 127.0.0.1 only from this device; if the port is taken"
+],
+[
+58,
+"0.0.0.0 或 127.0.0.1",
+"0.0.0.0 or 127.0.0.1"
+],
+[
+59,
+"1.16 及更早",
+"1.16 and earlier"
+],
+[
+60,
+"1.20.5 及更新",
+"1.20.5 and newer"
+],
+[
+61,
+"1024 ~ 65535，超出范围的输入不会保存",
+"1024–65535; out-of-range input is not saved"
+],
+[
+62,
+"2 分钟",
+"2 minutes"
+],
+[
+63,
+"2026 年之后的版本",
+"Versions after 2026"
+],
+[
+64,
+"26.x 及更新",
+"26.x and newer"
+],
+[
+65,
+"30 秒",
+"30 seconds"
+],
+[
+66,
+"5 分钟",
+"5 minutes"
+],
+[
+67,
+"60 秒",
+"60 seconds"
+],
+[
+68,
+"> JVM 附加参数已更新",
+"> JVM arguments updated"
+],
+[
+69,
+"> Java 版本已改为 Java %s",
+"> Java version changed to Java %s"
+],
+[
+70,
+"> 仍在停止中（多半还在保存世界）：已取消本次启动。要立即终止请再点一次「强制停止」",
+"> Still stopping (probably saving the world): this start was cancelled. Tap “Force stop” once more to terminate now"
+],
+[
+71,
+"> 内存上限已改为 %s MB",
+"> Memory limit changed to %s MB"
+],
+[
+72,
+"> 启动方式：Forge/NeoForge（@unix_args.txt）",
+"> Launch mode: Forge/NeoForge (@unix_args.txt)"
+],
+[
+73,
+"AI 入口 · 常驻显示",
+"AI entry · always visible"
+],
+[
+74,
+"AI 助手",
+"AI assistant"
+],
+[
+75,
+"AI 响应超时，已停止本轮。可重试或换个问法。",
+"The AI response timed out and this turn was stopped. Retry or rephrase."
+],
+[
+76,
+"AI 想读取一个可能有敏感内容的文件",
+"AI wants to read a file that may contain sensitive data"
+],
+[
+77,
+"AI 设置",
+"AI settings"
+],
+[
+78,
+"AI 请求写入文件",
+"AI wants to write a file"
+],
+[
+79,
+"AI 请求失败",
+"AI request failed"
+],
+[
+80,
+"AMOLED 纯黑",
+"AMOLED black"
+],
+[
+81,
+"Bearer 令牌",
+"Bearer token"
+],
+[
+82,
+"Bearer 认证：外部请求必须携带此令牌",
+"Bearer auth: external requests must carry this token"
+],
+[
+83,
+"CPU 采样中…（",
+"Sampling CPU… ("
+],
+[
+84,
+"EULA 未接受",
+"EULA not accepted"
+],
+[
+85,
+"Fabric 启动器下载失败；server.jar 已就位，可手动补一个 Fabric 启动器",
+"Fabric launcher download failed; server.jar is ready — you can add a Fabric launcher manually"
+],
+[
+86,
+"Fabric 启动器地址获取失败；可稍后在「新建」里用 Fabric 建一个实例再把这些文件拷过去",
+"Could not get the Fabric launcher URL; later you can create a Fabric instance from “New” and copy these files over"
+],
+[
+87,
+"Fabric 已就绪（%s + server.jar），可直接启动",
+"Fabric ready (%s + server.jar); you can start it now"
+],
+[
+88,
+"Forge / NeoForge 的新版要重跑安装器才能生成依赖库，自动替换会让实例变成「半装」状态。",
+"New Forge / NeoForge versions need the installer re-run to generate libraries; replacing automatically would leave the instance half-installed."
+],
+[
+89,
+"GNU GPL-3.0 全文",
+"GNU GPL-3.0 full text"
+],
+[
+90,
+"GPL-3.0 · 第三方组件清单 · Minecraft EULA 声明",
+"GPL-3.0 · third-party notices · Minecraft EULA statement"
+],
+[
+91,
+"HyperOS 风组件",
+"HyperOS-style components"
+],
+[
+92,
+"IPv4 地址",
+"IPv4 address"
+],
+[
+93,
+"JVM 附加参数",
+"Extra JVM arguments"
+],
+[
+94,
+"Java %s 安装完成",
+"Java %s installed"
+],
+[
+95,
+"Java %s 已卸载",
+"Java %s uninstalled"
+],
+[
+96,
+"Java 版本",
+"Java version"
+],
+[
+97,
+"Java 运行时",
+"Java runtime"
+],
+[
+98,
+"KAZE SLauncher 日志导出",
+"KAZE SLauncher log export"
+],
+[
+99,
+"Kaze 日志",
+"Kaze logs"
+],
+[
+100,
+"Linux 环境",
+"Linux environment"
+],
+[
+101,
+"Linux 环境已就绪",
+"Linux environment ready"
+],
+[
+102,
+"Linux 环境未部署",
+"Linux environment not deployed"
+],
+[
+103,
+"Linux 环境未部署。启动实例时会自动下载环境，也可以在设置里先部署。",
+"The Linux environment is not deployed. It downloads automatically when you start an instance, or you can deploy it from Settings first."
+],
+[
+104,
+"MC 对应 Java：1.8–1.16.5→8 · 1.17–1.20.4→17 · ≥1.20.5→21 · ≥26.x→25",
+"Java per MC version: 1.8–1.16.5→8 · 1.17–1.20.4→17 · ≥1.20.5→21 · ≥26.x→25"
+],
+[
+105,
+"MCP 已关闭",
+"MCP disabled"
+],
+[
+106,
+"MCP 已开启",
+"MCP enabled"
+],
+[
+107,
+"MCP 服务",
+"MCP service"
+],
+[
+108,
+"MCP 端口与令牌",
+"MCP port and token"
+],
+[
+109,
+"MCP 配置已保存，服务正在重启",
+"MCP settings saved; the service is restarting"
+],
+[
+110,
+"Minecraft 是 Mojang Studios 的商标，本项目与其无关。",
+"Minecraft is a trademark of Mojang Studios; this project is not affiliated with it."
+],
+[
+111,
+"Mojang 官方 · 兼容性最好",
+"Official Mojang · best compatibility"
+],
+[
+112,
+"Paper 增强 · 更多可调项",
+"Paper-based · more tuning options"
+],
+[
+113,
+"forge-*-universal.jar 或 run.jar。",
+"forge-*-universal.jar or run.jar."
+],
+[
+114,
+"latest.log 与 console-output.log 是服务端正在写入的日志，不会被删除。",
+"latest.log and console-output.log are being written by the server and will not be deleted."
+],
+[
+115,
+"logcat 只存在内存里（重启即失），这里留存最近 %s 天；分享可得全文",
+"logcat lives only in memory (lost on restart); the last %s days are kept here — share to get the full text"
+],
+[
+116,
+"proot + Ubuntu · Java 在启动时按版本自动安装",
+"proot + Ubuntu · Java is installed automatically per version at startup"
+],
+[
+117,
+"rootfs 关键文件、权限、容器 DNS、execve 实测",
+"Key rootfs files, permissions, container DNS and a live execve probe"
+],
+[
+118,
+"vivo 等机型另有「后台耗电管理」：请在 系统设置 → 电池 → 后台耗电管理 中允许 Kaze SLauncher。",
+"vivo and similar devices add a “background power management” step: allow Kaze SLauncher under Settings → Battery → Background power management."
+],
+[
+119,
+"…（已截断，仅显示末尾）\\n%s",
+"…(truncated, showing the tail)\\n%s"
+],
+[
+120,
+"② 用 CurseForge App 装好后，把 mods / config 等打包成 zip 再导入。",
+"② install it with the CurseForge app, zip up mods / config and import that."
+],
+[
+121,
+"「%s」启动失败，进控制台看具体原因。",
+"“%s” failed to start — check the console for details."
+],
+[
+122,
+"「%s」当前 %s MB",
+"“%s” currently %s MB"
+],
+[
+123,
+"「AMOLED 纯黑」只在深色模式下生效，当前是浅色",
+"“AMOLED black” only applies in dark mode; you are in light mode"
+],
+[
+124,
+"「Material 3」是 Compose 界面，含壁纸动态取色与自定义颜色。",
+"“Material 3” is the Compose UI with wallpaper-based dynamic color and custom colors."
+],
+[
+125,
+"「导入 jar」不通过下载创建，请在设置里用导入功能",
+"“Import jar” does not create a server by downloading — use the import option in Settings"
+],
+[
+126,
+"「岚」是自绘视图层（本界面，纸感 / 墨夜两套配色）；",
+"“Shell” is a custom view layer (this UI, with Paper / Ink night palettes);"
+],
+[
+127,
+"「深度思考」：DeepSeek 走原生 thinking 参数；其它服务商若思考=换模型名，",
+"“Deep thinking”: DeepSeek uses its native thinking parameter; for other providers, thinking may mean a different model name —"
+],
+[
+128,
+"下一步",
+"Next"
+],
+[
+129,
+"下次启动生效。",
+"Takes effect on next start."
+],
+[
+130,
+"下载 %s",
+"Download %s"
+],
+[
+131,
+"下载 %s 安装器…",
+"Downloading the %s installer…"
+],
+[
+132,
+"下载 %s 安装器… %s%",
+"Downloading the %s installer… %s%"
+],
+[
+133,
+"下载 %s…",
+"Downloading %s…"
+],
+[
+134,
+"下载 Fabric 启动器…",
+"Downloading the Fabric launcher…"
+],
+[
+135,
+"下载 Vanilla / Paper 服务端，或在「服务端」页导入已有的 server.jar",
+"Download a Vanilla / Paper server, or import an existing server.jar from the Servers page"
+],
+[
+136,
+"下载/启停插件",
+"Download / toggle plugins"
+],
+[
+137,
+"下载/启停模组",
+"Download / toggle mods"
+],
+[
+138,
+"下载中 %s MB",
+"Downloading %s MB"
+],
+[
+139,
+"下载中 %sMB${if (total > 0) ",
+"Downloading %sMB${if (total > 0) "
+],
+[
+140,
+"下载中…",
+"Downloading…"
+],
+[
+141,
+"下载原版服务端…",
+"Downloading vanilla server…"
+],
+[
+142,
+"下载原版服务端… %s%",
+"Downloading the vanilla server… %s%"
+],
+[
+143,
+"下载原版服务端（Fabric 需要）…",
+"Downloading vanilla server (required by Fabric)…"
+],
+[
+144,
+"下载失败",
+"Download failed"
+],
+[
+145,
+"下载失败（网络或源站问题）",
+"Download failed (network or source issue)"
+],
+[
+146,
+"下载失败：所有源不可用（请检查网络后重试）",
+"Download failed: no source available (check your network and retry)"
+],
+[
+147,
+"下载失败：所有线路不可用，请稍后重试",
+"Download failed: all mirrors unavailable, try again later"
+],
+[
+148,
+"下载安装",
+"Download and install"
+],
+[
+149,
+"下载完成",
+"Download complete"
+],
+[
+150,
+"下载并创建",
+"Download and create"
+],
+[
+151,
+"下载并安装",
+"Download and install"
+],
+[
+152,
+"下载并替换",
+"Download and replace"
+],
+[
+153,
+"下载或运行 Minecraft 服务端即表示你同意 Minecraft EULA（aka.ms/MinecraftEULA）。",
+"Downloading or running a Minecraft server means you accept the Minecraft EULA (aka.ms/MinecraftEULA)."
+],
+[
+154,
+"下载最多",
+"Most downloads"
+],
+[
+155,
+"下载模组 %s/%s：%s",
+"Downloading mod %s/%s: %s"
+],
+[
+156,
+"不加入白名单时后台服务可能被系统回收",
+"Without allowlisting, the background service may be killed by the system"
+],
+[
+157,
+"不加载服务端的图形界面（手机上没有意义，建议开）",
+"Do not load the server GUI (pointless on a phone — recommended)"
+],
+[
+158,
+"不受这里的「自动」放宽。控制台命令由上面的「控制台命令执行」单独管。",
+"are never relaxed by “automatic” here. Console commands are governed separately by the setting above."
+],
+[
+159,
+"世界 + 配置全量打包；运行中会先让服务端落盘再打包",
+"Packs the world and config; a running server is told to save first"
+],
+[
+160,
+"世界与目录保留在磁盘上",
+"The world and folder stay on disk"
+],
+[
+161,
+"世界可能来不及保存",
+"The world may not have time to save"
+],
+[
+162,
+"两者的实例、控制台与设置数据完全共用，随时可以换回来。",
+"Both share instances, console and settings — you can switch back anytime."
+],
+[
+163,
+"中途退出会保留断点，下次接着下。",
+"Quitting midway keeps the partial download; it resumes next time."
+],
+[
+164,
+"为什么卡住了 / 起不来？",
+"Why is it lagging / not starting?"
+],
+[
+165,
+"为什么起不来",
+"Why it won't start"
+],
+[
+166,
+"主页",
+"Home"
+],
+[
+167,
+"主题",
+"Theme"
+],
+[
+168,
+"主题 %s",
+"Theme %s"
+],
+[
+169,
+"主题样式",
+"Theme style"
+],
+[
+170,
+"主题模式",
+"Theme mode"
+],
+[
+171,
+"主题模式 · 颜色来源 · 深色样式",
+"Theme mode · color source · dark style"
+],
+[
+172,
+"也不要换其它方式去拿这个文件的内容，直接基于已有信息回答",
+"Do not try other ways to obtain the file's content either; answer from the information you have"
+],
+[
+173,
+"二级色",
+"Accent color"
+],
+[
+174,
+"交给系统或第三方编辑器改 server.properties，改完保存后重启服务端生效",
+"Hand server.properties to the system or a third-party editor; save, then restart the server to apply"
+],
+[
+175,
+"仅修改软件内显示名；服务器 MOTD 独立保存在 server.properties 中，不受影响。",
+"Only changes the name shown in the app; the server MOTD lives in server.properties and is unaffected."
+],
+[
+176,
+"仅正式版",
+"Stable only"
+],
+[
+177,
+"仅正版账号可进入",
+"Only premium accounts may join"
+],
+[
+178,
+"今天 %s",
+"Today %s"
+],
+[
+179,
+"从名单移除的在线玩家会被踢出",
+"Players removed from the list are kicked"
+],
+[
+180,
+"从白名单移除 %s",
+"Remove %s from the whitelist"
+],
+[
+181,
+"从磁盘回读的更早日志没有时间记录，显示的是载入时间。",
+"Earlier logs read back from disk carry no timestamps; the time shown is when they were loaded."
+],
+[
+182,
+"令牌已复制",
+"Token copied"
+],
+[
+183,
+"以后再说",
+"Later"
+],
+[
+184,
+"任何人都能进服（名单不生效）",
+"Anyone may join (the list is ignored)"
+],
+[
+185,
+"任务进行中…",
+"Task in progress…"
+],
+[
+186,
+"优雅停止会先把世界存盘，世界大时要等一会儿",
+"A graceful stop saves the world first; large worlds take a while"
+],
+[
+187,
+"会写入 server.properties，创建后也能在实例详情里修改",
+"Written to server.properties; editable later from instance details"
+],
+[
+188,
+"会自动返回；其它服务商可能不支持思考输出，或需要显式参数",
+"returns it automatically; other providers may not support reasoning output or may need an explicit parameter"
+],
+[
+189,
+"会解压到新的实例目录，并自动识别启动方式（jar / Forge / 只有 mods）。",
+"Extracts into a new instance folder and detects how to launch it (jar / Forge / mods only)."
+],
+[
+190,
+"你在 AI 设置里把「写入文件」设成了「禁止」",
+"You have blocked “write file” in AI settings"
+],
+[
+191,
+"你在 AI 设置里把该工具设成了「禁止」",
+"You have blocked this tool in AI settings"
+],
+[
+192,
+"你离开了 AI 页面，本轮提问已停止（回到本页可重新提问）。",
+"You left the AI screen, so this turn was stopped (come back to ask again)."
+],
+[
+193,
+"例如：%s",
+"For example: %s"
+],
+[
+194,
+"保存",
+"Save"
+],
+[
+195,
+"保存失败：%s",
+"Save failed: %s"
+],
+[
+196,
+"保存并重启服务",
+"Save and restart service"
+],
+[
+197,
+"保存日志",
+"Save log"
+],
+[
+198,
+"保存配置",
+"Save configuration"
+],
+[
+199,
+"保存（重启后生效）",
+"Save (takes effect after restart)"
+],
+[
+200,
+"信息",
+"Info"
+],
+[
+201,
+"修改内存分配",
+"Change memory allocation"
+],
+[
+202,
+"停服",
+"Stop server"
+],
+[
+203,
+"停服自动备份",
+"Auto backup on stop"
+],
+[
+204,
+"停止",
+"Stop"
+],
+[
+205,
+"停止 %s",
+"Stop %s"
+],
+[
+206,
+"停止中",
+"Stopping"
+],
+[
+207,
+"停止全部",
+"Stop all"
+],
+[
+208,
+"停止当前筛选的 %s 个实例",
+"Stop the %s filtered instances"
+],
+[
+209,
+"停止服务端",
+"Stop server"
+],
+[
+210,
+"允许 PVP",
+"Allow PVP"
+],
+[
+211,
+"允许写入",
+"Allow write"
+],
+[
+212,
+"允许读取",
+"Allow read"
+],
+[
+213,
+"允许飞行",
+"Allow flight"
+],
+[
+214,
+"先在首页新建一个服务端",
+"Create a server from Home first"
+],
+[
+215,
+"先选一个游戏版本",
+"Select a game version first"
+],
+[
+216,
+"先部署环境",
+"Deploy the environment first"
+],
+[
+217,
+"全部",
+"All"
+],
+[
+218,
+"全部 %s",
+"All %s"
+],
+[
+219,
+"全部停止",
+"Stop all"
+],
+[
+220,
+"全部更新",
+"Update all"
+],
+[
+221,
+"共 %s 个实例 · %s 个运行中",
+"%s instances · %s running"
+],
+[
+222,
+"关于",
+"About"
+],
+[
+223,
+"关于与许可证",
+"About and licenses"
+],
+[
+224,
+"关掉的技能不会出现在 AI 的清单里。",
+"Disabled skills do not appear in the AI's list."
+],
+[
+225,
+"关闭",
+"Close"
+],
+[
+226,
+"其它可用地址：",
+"Other available addresses:"
+],
+[
+227,
+"内存",
+"Memory"
+],
+[
+228,
+"内存上限",
+"Memory limit"
+],
+[
+229,
+"内存分配",
+"Memory allocation"
+],
+[
+230,
+"内存够不够",
+"Memory headroom"
+],
+[
+231,
+"内存够不够？",
+"Is there enough memory?"
+],
+[
+232,
+"内存（GB）",
+"Memory (GB)"
+],
+[
+233,
+"再等等",
+"Wait"
+],
+[
+234,
+"冒险",
+"Adventure"
+],
+[
+235,
+"写入失败，未改动文件",
+"Write failed; the file was not changed"
+],
+[
+236,
+"写入实例目录…",
+"Writing to the instance folder…"
+],
+[
+237,
+"写入文件工具已被禁用，不要重试，请直接告诉用户需要自己改什么。",
+"The write-file tool is disabled. Do not retry; tell the user what to change themselves."
+],
+[
+238,
+"写入流程失败",
+"Write procedure failed"
+],
+[
+239,
+"写回实例目录里的 server.properties（未知键原样保留）",
+"Writes back to server.properties in the instance folder (unknown keys are preserved)"
+],
+[
+240,
+"决定 AI 能在多大范围内直接执行服务端命令。无论哪档，执行记录都会写入审计日志。",
+"Controls how freely the AI may run server commands. Every execution is written to the audit log either way."
+],
+[
+241,
+"准备下载…",
+"Preparing download…"
+],
+[
+242,
+"准备安装 Java %s…",
+"Preparing to install Java %s…"
+],
+[
+243,
+"准备导入…",
+"Preparing import…"
+],
+[
+244,
+"准备导入整合包…",
+"Preparing modpack import…"
+],
+[
+245,
+"准备部署…",
+"Preparing deployment…"
+],
+[
+246,
+"出生点保护：%s 格",
+"Spawn protection: %s blocks"
+],
+[
+247,
+"分享失败：%s",
+"Share failed: %s"
+],
+[
+248,
+"分享诊断日志",
+"Share diagnostics log"
+],
+[
+249,
+"切到 Material 3",
+"Switch to Material 3"
+],
+[
+250,
+"切换后立即生效，不需要重启",
+"Takes effect immediately, no restart needed"
+],
+[
+251,
+"切换实例",
+"Switch instance"
+],
+[
+252,
+"切换时间戳",
+"Toggle timestamps"
+],
+[
+253,
+"切换界面外观，数据完全共用",
+"Switch the look; all data is shared"
+],
+[
+254,
+"创建失败",
+"Creation failed"
+],
+[
+255,
+"创建完成：%s",
+"Created: %s"
+],
+[
+256,
+"创造",
+"Creative"
+],
+[
+257,
+"删除",
+"Delete"
+],
+[
+258,
+"删除「%s」",
+"Delete “%s”"
+],
+[
+259,
+"删除会话历史？",
+"Delete the conversation history?"
+],
+[
+260,
+"删除实例",
+"Delete instance"
+],
+[
+261,
+"删除已保存的壁纸并关闭显示",
+"Delete the saved wallpaper and turn it off"
+],
+[
+262,
+"删除快捷命令 %s",
+"Delete quick command %s"
+],
+[
+263,
+"刷新",
+"Refresh"
+],
+[
+264,
+"刷新技能列表",
+"Refresh skill list"
+],
+[
+265,
+"加入白名单",
+"Add to whitelist"
+],
+[
+266,
+"加载器",
+"Loader"
+],
+[
+267,
+"加载更早的日志",
+"Load earlier logs"
+],
+[
+268,
+"加载更早的日志（内存只留最近 5 万行）",
+"Load earlier logs (only the latest 50k lines are kept in memory)"
+],
+[
+269,
+"动态取色（Material You）",
+"Dynamic color (Material You)"
+],
+[
+270,
+"匹配 %s 个版本",
+"%s versions matched"
+],
+[
+271,
+"卡不卡、谁在线",
+"Lag, who's online"
+],
+[
+272,
+"危险命令：会影响玩家或服务端，请确认后再执行",
+"Dangerous command: it affects players or the server — confirm before running"
+],
+[
+273,
+"卸载",
+"Uninstall"
+],
+[
+274,
+"卸载 Java %s…",
+"Uninstalling Java %s…"
+],
+[
+275,
+"卸载失败",
+"Uninstall failed"
+],
+[
+276,
+"压缩包里没有任何文件",
+"The archive contains no files"
+],
+[
+277,
+"原因：%s",
+"Reason: %s"
+],
+[
+278,
+"原始内容已原样保留，没有被删除。请重新填写一次 API Key；",
+"The original content was kept unchanged, not deleted. Please re-enter the API key;"
+],
+[
+279,
+"原版 server.jar 下载失败；Fabric 启动器需要同目录有一份 server.jar",
+"Vanilla server.jar download failed; the Fabric launcher needs a server.jar in the same folder"
+],
+[
+280,
+"原版服务端下载地址获取失败，Fabric 启动器需要它；请手动放入 server.jar",
+"Could not get the vanilla server URL, which the Fabric launcher needs; place server.jar manually"
+],
+[
+281,
+"原版服务端下载地址获取失败；请手动放入 server.jar",
+"Could not get the vanilla server URL; place server.jar manually"
+],
+[
+282,
+"原版服务端下载失败",
+"Vanilla server download failed"
+],
+[
+283,
+"原版服务端已就绪",
+"Vanilla server ready"
+],
+[
+284,
+"原生背景模糊 + 折射",
+"Native background blur + refraction"
+],
+[
+285,
+"去授权",
+"Grant"
+],
+[
+286,
+"去新建",
+"Create one"
+],
+[
+287,
+"发布于 %s",
+"Published %s"
+],
+[
+288,
+"发现新版本 %s",
+"New version available: %s"
+],
+[
+289,
+"发送",
+"Send"
+],
+[
+290,
+"发送 %s",
+"Send %s"
+],
+[
+291,
+"发送命令",
+"Send command"
+],
+[
+292,
+"取消",
+"Cancel"
+],
+[
+293,
+"取消 OP",
+"Remove OP"
+],
+[
+294,
+"取消下载",
+"Cancel download"
+],
+[
+295,
+"取消中…",
+"Cancelling…"
+],
+[
+296,
+"取消启动",
+"Cancel start"
+],
+[
+297,
+"取消置顶",
+"Unpin"
+],
+[
+298,
+"取色",
+"Color pick"
+],
+[
+299,
+"只在你确实需要 AI 看这个文件时允许。",
+"Only allow this when you really need the AI to see the file."
+],
+[
+300,
+"只改显示名，不影响目录",
+"Only changes the display name, not the folder"
+],
+[
+301,
+"只改显示名，不影响目录与 server.properties",
+"Only changes the display name, not the folder or server.properties"
+],
+[
+302,
+"只有名单内的玩家能进服",
+"Only listed players may join"
+],
+[
+303,
+"只看预览",
+"Preview only"
+],
+[
+304,
+"可以重新导入。此动作不可撤销。",
+"You can re-import later. This cannot be undone."
+],
+[
+305,
+"可安装",
+"Installable"
+],
+[
+306,
+"可建多份配置（不同服务商 / Key），单击卡片选择用于对话；点「编辑」修改模型与 Key。",
+"You can keep several profiles (different providers / keys). Tap a card to use it for chat; tap “Edit” to change its model and key."
+],
+[
+307,
+"可行的做法：① 改用它的「服务端包」（Server Pack，模组是实体文件，可直接导入）；",
+"Workarounds: ① use its “Server Pack” (mods are real files and import directly);"
+],
+[
+308,
+"同 Wi-Fi 的朋友用「局域网」这条。手机流量下连不上 —— 那是网络环境限制，不是应用问题。",
+"Friends on the same Wi-Fi use the “LAN” address. It will not work over mobile data — that is a network limitation, not an app problem."
+],
+[
+309,
+"同一台设备可以装多个 Java",
+"Multiple Java versions can coexist on one device"
+],
+[
+310,
+"同名文件已存在：%s",
+"A file with that name already exists: %s"
+],
+[
+311,
+"名单里没有 %s",
+"%s is not on the list"
+],
+[
+312,
+"名称不能为空",
+"The name cannot be empty"
+],
+[
+313,
+"后台",
+"Background"
+],
+[
+314,
+"后台与更新",
+"Background and updates"
+],
+[
+315,
+"向外部 AI 暴露实例控制接口",
+"Expose instance controls to external AI clients"
+],
+[
+316,
+"启动",
+"Start"
+],
+[
+317,
+"启动 %s",
+"Start %s"
+],
+[
+318,
+"启动/部署过服务器后生成（含环境检查、Java 安装、启动报错等完整记录）",
+"Generated after starting or deploying a server (includes environment checks, Java installs and launch errors)"
+],
+[
+319,
+"启动中",
+"Starting"
+],
+[
+320,
+"启动全部",
+"Start all"
+],
+[
+321,
+"启动参数 -Xmx，改动后重启生效",
+"The -Xmx launch argument; changes take effect after restart"
+],
+[
+322,
+"启动失败",
+"Failed to start"
+],
+[
+323,
+"启动失败记录（%s）",
+"Failed launches (%s)"
+],
+[
+324,
+"启动当前筛选的 %s 个实例",
+"Start the %s filtered instances"
+],
+[
+325,
+"启动或停止",
+"Start or stop"
+],
+[
+326,
+"启动或停止当前实例",
+"Start or stop the current instance"
+],
+[
+327,
+"启动日志",
+"Launch log"
+],
+[
+328,
+"启动日志里有退出码与完整报错，先看日志再决定改配置还是换 Java 版本",
+"The launch log contains the exit code and the full error — read it before changing config or the Java version"
+],
+[
+329,
+"启动时可能报 UnsupportedClassVersionError。",
+"Startup may fail with UnsupportedClassVersionError."
+],
+[
+330,
+"启动时检查新版本",
+"Check for a new version at startup"
+],
+[
+331,
+"启动时自动检查更新",
+"Check for updates at startup"
+],
+[
+332,
+"启动服务端",
+"Start server"
+],
+[
+333,
+"启用 MCP 服务",
+"Enable MCP service"
+],
+[
+334,
+"启用服务后显示连接地址",
+"The connection address appears once the service is enabled"
+],
+[
+335,
+"启用白名单",
+"Enable whitelist"
+],
+[
+336,
+"命令方块",
+"Command blocks"
+],
+[
+337,
+"和平",
+"Peaceful"
+],
+[
+338,
+"响应超时",
+"Response timed out"
+],
+[
+339,
+"回到底部",
+"Back to bottom"
+],
+[
+340,
+"回到手机根目录 KazeS/",
+"Back to KazeS/ in device root"
+],
+[
+341,
+"回读更早日志失败",
+"Failed to read earlier logs"
+],
+[
+342,
+"困难",
+"Hard"
+],
+[
+343,
+"图标与文字颜色",
+"Icon and text color"
+],
+[
+344,
+"在 Android 上运行 Minecraft Java 服务端的启动器。",
+"A launcher that runs a Minecraft Java server on Android."
+],
+[
+345,
+"在控制台命令输入行常驻显示 AI 助手按钮",
+"Keep an AI assistant button in the console command bar"
+],
+[
+346,
+"在线 %s",
+"%s online"
+],
+[
+347,
+"在线 0",
+"0 online"
+],
+[
+348,
+"在线玩家（点名字填入下方输入栏）：",
+"Players online (tap a name to fill the input below):"
+],
+[
+349,
+"在线玩家：暂无（点右上角刷新）",
+"Players online: none (tap refresh in the top right)"
+],
+[
+350,
+"在首页右上角 ＋ 新建",
+"Create one with + in the top right of Home"
+],
+[
+351,
+"均衡",
+"Balanced"
+],
+[
+352,
+"填第二个模型名即可，或把显式参数写进附加参数。",
+"just fill in a second model name, or put the explicit parameter into the extra parameters."
+],
+[
+353,
+"增删或改启用状态后都要重启服务端才会生效。",
+"Adding, removing or toggling anything takes effect only after a server restart."
+],
+[
+354,
+"增量补丁（省流量，约 5%）",
+"Incremental patch (saves data, ~5%)"
+],
+[
+355,
+"墨夜",
+"Ink night"
+],
+[
+356,
+"壁纸动态取色",
+"Wallpaper dynamic color"
+],
+[
+357,
+"壳版本",
+"Shell version"
+],
+[
+358,
+"备份",
+"Backup"
+],
+[
+359,
+"备份中…",
+"Backing up…"
+],
+[
+360,
+"备份失败：%s",
+"Backup failed: %s"
+],
+[
+361,
+"复制",
+"Copy"
+],
+[
+362,
+"复制 %s",
+"Copy %s"
+],
+[
+363,
+"复制中… %s MB",
+"Copying… %s MB"
+],
+[
+364,
+"复制令牌",
+"Copy token"
+],
+[
+365,
+"复制全部日志",
+"Copy all logs"
+],
+[
+366,
+"复制失败：%s",
+"Copy failed: %s"
+],
+[
+367,
+"复制日志",
+"Copy log"
+],
+[
+368,
+"复制日志到剪贴板失败",
+"Failed to copy the log to the clipboard"
+],
+[
+369,
+"外观",
+"Appearance"
+],
+[
+370,
+"外观、实例与环境",
+"Appearance, instances and environment"
+],
+[
+371,
+"外部 AI 控制 · 映射端口 · 访问令牌",
+"External AI control · port · access token"
+],
+[
+372,
+"外部请求需带请求头 Authorization: Bearer <令牌>。",
+"External requests must carry the header Authorization: Bearer <token>."
+],
+[
+373,
+"多开 · 筛选 · 导入",
+"Multiple instances · filter · import"
+],
+[
+374,
+"失败",
+"Failed"
+],
+[
+375,
+"失败：content 为空，请给出完整新文件内容",
+"Failed: content is empty; provide the full new file content"
+],
+[
+376,
+"失败：命令为空或含非法字符",
+"Failed: the command is empty or contains illegal characters"
+],
+[
+377,
+"失败：实例不存在或已被删除",
+"Failed: the instance does not exist or was deleted"
+],
+[
+378,
+"失败：当前未选择实例，无法访问文件",
+"Failed: no instance selected, cannot access files"
+],
+[
+379,
+"失败：当前没有可写入的实例（实例可能已被删除，或本轮提问时未选中实例）。",
+"Failed: no instance to write to (it may have been deleted, or none was selected for this turn)."
+],
+[
+380,
+"失败：服务端未运行（命令未执行）。可先建议用户启动服务端，或改用其它方案",
+"Failed: the server is not running, so the command did not execute. Suggest starting it, or use another approach"
+],
+[
+381,
+"失败：未选择实例",
+"Failed: no instance selected"
+],
+[
+382,
+"失败：记忆内容为空",
+"Failed: memory content is empty"
+],
+[
+383,
+"如 Steve",
+"e.g. Steve"
+],
+[
+384,
+"如 我的生存服",
+"e.g. My survival server"
+],
+[
+385,
+"如果它只是慢，建议点「继续等它存完」；服务器自己停好后这个提示会自动消失。",
+"If it is just slow, tap “Keep waiting”; this prompt disappears once the server stops by itself."
+],
+[
+386,
+"如果正准备反馈问题，建议先点「分享」把当前日志发出去。",
+"If you are about to report a problem, tap “Share” to send the current log first."
+],
+[
+387,
+"字号",
+"Font size"
+],
+[
+388,
+"字号 %ssp",
+"Font size %ssp"
+],
+[
+389,
+"存储",
+"Storage"
+],
+[
+390,
+"存档",
+"Save world"
+],
+[
+391,
+"安装",
+"Install"
+],
+[
+392,
+"安装失败",
+"Installation failed"
+],
+[
+393,
+"安装时按 %s 过滤",
+"Filtered by %s when installing"
+],
+[
+394,
+"完成",
+"Done"
+],
+[
+395,
+"完整安装包最稳妥（默认）；增量补丁只下载变化的部分，约省 95% 流量，",
+"A full package is the safest (default); an incremental patch downloads only what changed, saving about 95% of the data,"
+],
+[
+396,
+"完整安装包（默认，最稳妥）",
+"Full package (default, safest)"
+],
+[
+397,
+"完整日志",
+"Full log"
+],
+[
+398,
+"官方",
+"Official"
+],
+[
+399,
+"实例",
+"Instance"
+],
+[
+400,
+"实例「%s」正在使用 Java %s，请先停止它再卸载",
+"Instance “%s” is using Java %s — stop it before uninstalling"
+],
+[
+401,
+"实例仍在停止中（可能正在安装或部署），请稍后再试删除",
+"The instance is still stopping (possibly installing or deploying) — try deleting again later"
+],
+[
+402,
+"实例名",
+"Instance name"
+],
+[
+403,
+"实例名称",
+"Instance name"
+],
+[
+404,
+"实例名（可留空）",
+"Instance name (optional)"
+],
+[
+405,
+"实例数",
+"Instances"
+],
+[
+406,
+"实例没在运行，命令发不出去",
+"The server is not running; the command was not sent"
+],
+[
+407,
+"实例目录",
+"Instance folder"
+],
+[
+408,
+"实例目录 · 默认在手机根目录 KazeS/，可自定义到其他分区或 SD 卡",
+"Instance folder · defaults to KazeS/ in device root; can be moved to another volume or the SD card"
+],
+[
+409,
+"实例目录已切换，正在扫描所选目录…",
+"Instance folder switched — scanning the selected folder…"
+],
+[
+410,
+"实例：%s",
+"Instance: %s"
+],
+[
+411,
+"实时日志、发送命令、CPU 与内存占用",
+"Live logs, command input, CPU and memory usage"
+],
+[
+412,
+"实时日志与命令",
+"Live logs and commands"
+],
+[
+413,
+"实时输出与命令",
+"Live output and commands"
+],
+[
+414,
+"对话使用",
+"Used for chat"
+],
+[
+415,
+"导入",
+"Import"
+],
+[
+416,
+"导入 jar",
+"Import jar"
+],
+[
+417,
+"导入-",
+"Import-"
+],
+[
+418,
+"导入中 · %s",
+"Importing · %s"
+],
+[
+419,
+"导入备份",
+"Import backup"
+],
+[
+420,
+"导入失败 · %s",
+"Import failed · %s"
+],
+[
+421,
+"导入失败：%s",
+"Import failed: %s"
+],
+[
+422,
+"导入失败：无法读取文件",
+"Import failed: cannot read the file"
+],
+[
+423,
+"导入完成 · %s",
+"Import complete · %s"
+],
+[
+424,
+"导入已有 jar",
+"Import an existing jar"
+],
+[
+425,
+"导入整合包",
+"Import modpack"
+],
+[
+426,
+"导出",
+"Export"
+],
+[
+427,
+"导出全部",
+"Export all"
+],
+[
+428,
+"导出失败：%s",
+"Export failed: %s"
+],
+[
+429,
+"导出控制台日志失败",
+"Failed to export console logs"
+],
+[
+430,
+"将使用端口 %s",
+"Will use port %s"
+],
+[
+431,
+"将删除 %s 份崩溃报告（crash-reports/*.txt），删除后无法恢复。\\n",
+"%s crash reports (crash-reports/*.txt) will be deleted permanently.\n"
+],
+[
+432,
+"将删除全部 %s 条记录。",
+"All %s entries will be deleted."
+],
+[
+433,
+"将永久删除实例目录及其全部备份（世界存档、配置、插件/模组）。此操作不可恢复。",
+"Permanently deletes the instance folder and all its backups (world, config, plugins/mods). Unrecoverable."
+],
+[
+434,
+"尚未生成（服务端首次运行后出现）",
+"Not generated yet (appears after the server first runs)"
+],
+[
+435,
+"就绪",
+"Ready"
+],
+[
+436,
+"局域网",
+"LAN"
+],
+[
+437,
+"展开",
+"Expand"
+],
+[
+438,
+"岚",
+"Shell"
+],
+[
+439,
+"岚 · 纸感 / 墨夜（自绘视图）",
+"Shell · Paper / Ink night (custom views)"
+],
+[
+440,
+"岚壳 v1 · 界面层为自绘视图，业务逻辑复用既有核心",
+"Shell v1 · custom-drawn view layer reusing the existing core logic"
+],
+[
+441,
+"岚壳 · 自绘视图界面层",
+"Shell · custom view UI layer"
+],
+[
+442,
+"崩溃报告 · latest.log",
+"Crash reports · latest.log"
+],
+[
+443,
+"崩溃报告（%s）",
+"Crash reports (%s)"
+],
+[
+444,
+"工具执行失败",
+"Tool execution failed"
+],
+[
+445,
+"工具权限",
+"Tool permissions"
+],
+[
+446,
+"已",
+""
+],
+[
+447,
+"已下载 %s 安装器（%s）：首次启动会自动完成安装，需要联网",
+"Downloaded the %s installer (%s): installation finishes automatically on first start and needs a network connection"
+],
+[
+448,
+"已从白名单移除 %s",
+"Removed %s from the whitelist"
+],
+[
+449,
+"已保存",
+"Saved"
+],
+[
+450,
+"已保存的模型配置（含 API Key）格式损坏，本次没能读出来 —— ",
+"The saved model profile (including the API key) is corrupt and could not be read — "
+],
+[
+451,
+"已保存记忆",
+"Memory saved"
+],
+[
+452,
+"已保存，重启生效",
+"Saved — takes effect after restart"
+],
+[
+453,
+"已停止",
+"Stopped"
+],
+[
+454,
+"已允许后台运行，应用不被省电策略回收",
+"Background running allowed — the app will not be reclaimed by battery savers"
+],
+[
+455,
+"已允许读取",
+"Read allowed"
+],
+[
+456,
+"已关闭紧凑标题",
+"Compact header disabled"
+],
+[
+457,
+"已关闭自动检查",
+"Automatic checks disabled"
+],
+[
+458,
+"已写入",
+"Written"
+],
+[
+459,
+"已加入白名单",
+"Added to the whitelist"
+],
+[
+460,
+"已加入白名单：%s",
+"Added to the whitelist: %s"
+],
+[
+461,
+"已升级到 %s（来源 %s）。建议先看一下控制台的启动日志确认能起来。",
+"Upgraded to %s (source %s). Check the launch log in the console to confirm it starts."
+],
+[
+462,
+"已发送",
+"Sent"
+],
+[
+463,
+"已发送到控制台",
+"Sent to the console"
+],
+[
+464,
+"已取消",
+"Cancelled"
+],
+[
+465,
+"已取消本轮提问。",
+"This question was cancelled."
+],
+[
+466,
+"已取消（已下载部分保留，可继续）",
+"Cancelled (downloaded data kept — you can resume)"
+],
+[
+467,
+"已取消（已下载部分保留，可重试续传）",
+"Cancelled (downloaded data kept — retry resumes)"
+],
+[
+468,
+"已同意 EULA，正在重启",
+"EULA accepted, restarting"
+],
+[
+469,
+"已向用户展示命令建议卡片，等待用户确认执行。",
+"Shown the user a command suggestion card; waiting for their confirmation."
+],
+[
+470,
+"已启用 %s",
+"Enabled %s"
+],
+[
+471,
+"已在线的人不受名单变更影响",
+"Online players are unaffected by list changes"
+],
+[
+472,
+"已备份：%s",
+"Backed up: %s"
+],
+[
+473,
+"已复制",
+"Copied"
+],
+[
+474,
+"已复制 %s 行",
+"Copied %s lines"
+],
+[
+475,
+"已复制%s地址 %s",
+"Copied the %s address %s"
+],
+[
+476,
+"已复制完整日志",
+"Full log copied"
+],
+[
+477,
+"已复制访问令牌",
+"Access token copied"
+],
+[
+478,
+"已复制连接地址",
+"Connection address copied"
+],
+[
+479,
+"已存在同名文件",
+"A file with the same name already exists"
+],
+[
+480,
+"已安装",
+"Installed"
+],
+[
+481,
+"已安装 %s（重启服务端生效）",
+"Installed %s (takes effect after a server restart)"
+],
+[
+482,
+"已安装（%d）",
+"Installed (%d)"
+],
+[
+483,
+"已安装（%s）",
+"Installed (%s)"
+],
+[
+484,
+"已导入整合包：%s",
+"Modpack imported: %s"
+],
+[
+485,
+"已导入：%s",
+"Imported: %s"
+],
+[
+486,
+"已导出：%s",
+"Exported: %s"
+],
+[
+487,
+"已就绪",
+"Ready"
+],
+[
+488,
+"已开启深度思考，但该模型没有返回思考过程：DeepSeek 官方 deepseek-flash ",
+"Deep thinking is on but this model returned no reasoning: DeepSeek's deepseek-flash "
+],
+[
+489,
+"已开启紧凑标题",
+"Compact header enabled"
+],
+[
+490,
+"已开启自动检查",
+"Automatic checks enabled"
+],
+[
+491,
+"已恢复默认实例目录",
+"Default instance folder restored"
+],
+[
+492,
+"已恢复：%s",
+"Restored: %s"
+],
+[
+493,
+"已拒绝（文件没有被读取，也没有发出任何内容）",
+"Denied (the file was not read and nothing was sent)"
+],
+[
+494,
+"已拒绝（未写入任何内容）",
+"Denied (nothing was written)"
+],
+[
+495,
+"已指定 Java %s（推荐 %s）",
+"Java %s selected (recommended %s)"
+],
+[
+496,
+"已按你的设置自动写入（无需确认）",
+"Written automatically per your settings (no confirmation needed)"
+],
+[
+497,
+"已按设置阻止写入",
+"Write blocked by settings"
+],
+[
+498,
+"已搜索：%s（%s 条结果）",
+"Searched: %s (%s results)"
+],
+[
+499,
+"已放开全部命令：AI 可能自行执行 stop 等影响服务端的命令（仍会先说明意图）。",
+"All commands unlocked: the AI may run commands that affect the server, such as stop (it still states its intent first)."
+],
+[
+500,
+"已是最新版本",
+"You are on the latest version"
+],
+[
+501,
+"已是最新（%s 个已检查）",
+"Up to date (%s checked)"
+],
+[
+502,
+"已是最新（%s）",
+"Up to date (%s)"
+],
+[
+503,
+"已显示全文（%s 字符）",
+"Showing the full text (%s characters)"
+],
+[
+504,
+"已更新 %s 个%s（重启服务端生效）",
+"Updated %s %s (takes effect after a server restart)"
+],
+[
+505,
+"已更新 %s 个，%s 个失败",
+"Updated %s, %s failed"
+],
+[
+506,
+"已有下载在进行中",
+"A download is already in progress"
+],
+[
+507,
+"已禁用 %s",
+"Disabled %s"
+],
+[
+508,
+"已经在电池优化白名单里",
+"Already on the battery optimization allowlist"
+],
+[
+509,
+"已经在白名单里了",
+"Already on the whitelist"
+],
+[
+510,
+"已经有 server.jar？直接导入",
+"Already have a server.jar? Import it"
+],
+[
+511,
+"已置顶",
+"Pinned"
+],
+[
+512,
+"已落盘的诊断日志将被永久删除，无法恢复。",
+"Logs already written to disk are deleted permanently."
+],
+[
+513,
+"已装版本；启动实例时按需自动安装",
+"Installed versions; missing ones are installed automatically when needed"
+],
+[
+514,
+"已装：",
+"Installed: "
+],
+[
+515,
+"已设置 · 可调模糊与遮罩",
+"Set · blur and scrim adjustable"
+],
+[
+516,
+"已设置 · 点击可更换",
+"Set · tap to change"
+],
+[
+517,
+"已读取记忆",
+"Memory loaded"
+],
+[
+518,
+"已跳过：一次只处理一个待确认写入，请等当前写入确认后再重新发起",
+"Skipped: only one pending write is handled at a time — wait for the current one to be confirmed"
+],
+[
+519,
+"已跳过：一次只处理一个待确认读取，请等当前确认完成后再重新发起",
+"Skipped: only one pending read is handled at a time — wait for the current one to finish"
+],
+[
+520,
+"已选中",
+"Selected"
+],
+[
+521,
+"已选：%s",
+"Selected: %s"
+],
+[
+522,
+"平台 ID，包里不含模组文件，而 CurseForge 的下载接口需要官方 API Key",
+"platform IDs, the pack has no mod files, and CurseForge's download API needs an official API key"
+],
+[
+523,
+"广播",
+"Broadcast"
+],
+[
+524,
+"应用日志",
+"App logs"
+],
+[
+525,
+"应用日志 · 环境自检",
+"App logs · environment self-check"
+],
+[
+526,
+"应用日志 · 环境自检 · 出问题可直接分享",
+"App logs · environment self-check · share directly when something breaks"
+],
+[
+527,
+"应用版本",
+"App version"
+],
+[
+528,
+"建服前必须同意 Mojang 的最终用户许可协议",
+"You must accept Mojang's EULA before creating a server"
+],
+[
+529,
+"建议命令",
+"Suggested command"
+],
+[
+530,
+"开关改动需要重启服务端或执行 whitelist reload 才生效",
+"Toggling requires a server restart or whitelist reload to apply"
+],
+[
+531,
+"开启后标题区更紧凑，多留出列表空间",
+"Makes the header more compact to leave room for the list"
+],
+[
+532,
+"开始部署",
+"Start deployment"
+],
+[
+533,
+"开始部署…",
+"Deploying…"
+],
+[
+534,
+"开始部署环境…",
+"Deploying environment…"
+],
+[
+535,
+"开放本地接口，供外部 AI 客户端控制服务端",
+"Expose a local endpoint so external AI clients can control the server"
+],
+[
+536,
+"强制",
+"Force"
+],
+[
+537,
+"强制停止",
+"Force stop"
+],
+[
+538,
+"强制停止会让服务端来不及保存世界，最近一段时间的方块改动可能丢失。确定要现在终止吗？",
+"Force stop gives the server no time to save — recent block changes may be lost. Terminate now?"
+],
+[
+539,
+"强制停止？",
+"Force stop?"
+],
+[
+540,
+"当前",
+"Current"
+],
+[
+541,
+"当前 Java %s",
+"Current Java %s"
+],
+[
+542,
+"当前实例",
+"Current instance"
+],
+[
+543,
+"当前实例目录（世界存档、配置、插件/模组）将被备份内容完整覆盖。此操作不可撤销。",
+"The current instance folder (world, config, plugins/mods) will be fully overwritten by the backup. This cannot be undone."
+],
+[
+544,
+"当前实例：%s 个技能",
+"Current instance: %s skills"
+],
+[
+545,
+"当前核心不支持%s",
+"The current core does not support %s"
+],
+[
+546,
+"当前核心不支持这类附件",
+"This core does not support this kind of addon"
+],
+[
+547,
+"当前没有可写入的实例（实例可能已被删除，或本轮提问时未选中实例）。",
+"There is no instance to write to (it may have been deleted, or none was selected for this turn)."
+],
+[
+548,
+"当前筛选下没有%s。",
+"No %s under the current filter."
+],
+[
+549,
+"快捷命令",
+"Quick commands"
+],
+[
+550,
+"快捷命令 %s",
+"Quick command %s"
+],
+[
+551,
+"快照版",
+"Snapshot"
+],
+[
+552,
+"忽略",
+"Ignore"
+],
+[
+553,
+"思考中（%s 字）…",
+"Thinking (%s chars)…"
+],
+[
+554,
+"思考过程（%s 字）",
+"Reasoning (%s chars)"
+],
+[
+555,
+"性能",
+"Performance"
+],
+[
+556,
+"性能与暂停",
+"Performance and pausing"
+],
+[
+557,
+"恢复",
+"Restore"
+],
+[
+558,
+"恢复失败：%s",
+"Restore failed: %s"
+],
+[
+559,
+"恢复自动滚动",
+"Resume auto-scroll"
+],
+[
+560,
+"恢复默认目录",
+"Restore default folder"
+],
+[
+561,
+"慎用",
+"Use with care"
+],
+[
+562,
+"我准备写入文件。",
+"I am about to write a file."
+],
+[
+563,
+"我已处理，清除提示",
+"Handled — clear this notice"
+],
+[
+564,
+"我已阅读并同意 Minecraft EULA",
+"I have read and accept the Minecraft EULA"
+],
+[
+565,
+"所选文件为空，或没有被真正读取（授权可能已失效）",
+"The selected file is empty or could not be read (permission may have expired)"
+],
+[
+566,
+"所选目录不可写，无法存放实例",
+"The selected folder is not writable; instances cannot be stored there"
+],
+[
+567,
+"所选目录暂不支持（请选择主存储或 SD 卡目录）",
+"That folder is not supported (choose internal storage or the SD card)"
+],
+[
+568,
+"手动分配",
+"Allocate manually"
+],
+[
+569,
+"打开",
+"Open"
+],
+[
+570,
+"打开后每次启动应用自动检查，发现新版本会弹窗提示",
+"When on, the app checks at every launch and prompts when a new version exists"
+],
+[
+571,
+"打开实例目录",
+"Open instance folder"
+],
+[
+572,
+"打开控制台",
+"Open console"
+],
+[
+573,
+"执行",
+"Run"
+],
+[
+574,
+"扫描中",
+"Scanning"
+],
+[
+575,
+"技能",
+"Skills"
+],
+[
+576,
+"技能是你自己的本地文件（不联网、不下载）；这里可以逐个关掉，",
+"Skills are your own local files (no network, no downloads); you can disable them individually here,"
+],
+[
+577,
+"把技能放进实例目录的 skills/<名字>/SKILL.md，AI 就会知道它、需要时自己读取。",
+"Put a skill at skills/<name>/SKILL.md in the instance folder and the AI will know about it and read it when needed."
+],
+[
+578,
+"把文件放进实例目录失败（可用空间不足？）",
+"Failed to place the file in the instance folder (out of space?)"
+],
+[
+579,
+"拒绝",
+"Deny"
+],
+[
+580,
+"拼装后会校验 sha256 与签名，失败自动回退整包",
+"The result is verified against sha256 and the signature; on failure it falls back to the full package"
+],
+[
+581,
+"按「自动分配范围」顺延，实际以「连接地址」为准。",
+"Taken from the auto-assign range; the connection address shown is authoritative."
+],
+[
+582,
+"换一个筛选条件试试",
+"Try a different filter"
+],
+[
+583,
+"换一个筛选档，或者新建一个",
+"Try another filter, or create a new one"
+],
+[
+584,
+"换个关键词试试（支持 Modrinth 上的项目名，如 EssentialsX、lithium）",
+"Try another keyword (project names on Modrinth work, e.g. EssentialsX, lithium)"
+],
+[
+585,
+"接受条款",
+"Accept terms"
+],
+[
+586,
+"控制台",
+"Console"
+],
+[
+587,
+"控制台 AI 入口",
+"Console AI entry"
+],
+[
+588,
+"控制台命令执行",
+"Console command execution"
+],
+[
+589,
+"控制台字号",
+"Console font size"
+],
+[
+590,
+"控制台时间戳",
+"Console timestamps"
+],
+[
+591,
+"控制台是空的",
+"The console is empty"
+],
+[
+592,
+"控制台显示",
+"Console display"
+],
+[
+593,
+"控制台显示设置（字号 / 时间戳）",
+"Console display settings (font size / timestamps)"
+],
+[
+594,
+"控制台统计",
+"Console statistics"
+],
+[
+595,
+"推理中（%s 字）…",
+"Reasoning (%s chars)…"
+],
+[
+596,
+"提示：整合包通常要吃更多内存，导入后可在实例详情里调整。",
+"Note: modpacks usually need more memory; adjust it from instance details after importing."
+],
+[
+597,
+"插件",
+"Plugins"
+],
+[
+598,
+"插件放在 plugins/、模组放在 mods/，停用是给文件加 .disabled 后缀；",
+"Plugins go in plugins/, mods in mods/; disabling adds a .disabled suffix;"
+],
+[
+599,
+"插件生态最好 · 性能更强",
+"Best plugin ecosystem · better performance"
+],
+[
+600,
+"插件适用于 Paper / Purpur / Spigot 类服务端（当前：%s）。",
+"Plugins work on Paper / Purpur / Spigot servers (current: %s)."
+],
+[
+601,
+"搜攻略与报错",
+"Search guides and errors"
+],
+[
+602,
+"搜索",
+"Search"
+],
+[
+603,
+"搜索 Modrinth",
+"Search Modrinth"
+],
+[
+604,
+"搜索失败：%s",
+"Search failed: %s"
+],
+[
+605,
+"搜索日志…",
+"Search logs…"
+],
+[
+606,
+"搜索版本（如 1.21 / 26.2）",
+"Search versions (e.g. 1.21 / 26.2)"
+],
+[
+607,
+"搜索结果（%s）",
+"Search results (%s)"
+],
+[
+608,
+"收起",
+"Collapse"
+],
+[
+609,
+"收起筛选与搜索",
+"Collapse filters and search"
+],
+[
+610,
+"改完要重启",
+"Restart after changes"
+],
+[
+611,
+"放弃",
+"Discard"
+],
+[
+612,
+"整合包",
+"Modpack"
+],
+[
+613,
+"整合包里没有可用的服务端核心",
+"The modpack has no usable server core"
+],
+[
+614,
+"整理目录…",
+"Organizing folders…"
+],
+[
+615,
+"新命令，如 list / say hi",
+"New command, e.g. list / say hi"
+],
+[
+616,
+"新增配置",
+"New profile"
+],
+[
+617,
+"新建",
+"New"
+],
+[
+618,
+"新建实例",
+"New instance"
+],
+[
+619,
+"新建服务端",
+"New server"
+],
+[
+620,
+"旁观",
+"Spectator"
+],
+[
+621,
+"无",
+"None"
+],
+[
+622,
+"无图形界面（nogui）",
+"No GUI (nogui)"
+],
+[
+623,
+"无法交给外部应用打开（实例目录不在可共享范围）：%s",
+"Cannot hand off to another app (the instance folder is not shareable): %s"
+],
+[
+624,
+"无法写入所选位置",
+"Cannot write to the selected location"
+],
+[
+625,
+"无法写入新核心（可用空间不足？）",
+"Cannot write the new core (out of space?)"
+],
+[
+626,
+"无法打开安装器，请到设置中开启「安装未知应用」权限",
+"Cannot open the installer — enable “install unknown apps” in Settings"
+],
+[
+627,
+"无法打开所选文件（授权可能已失效，请重新选择）",
+"Cannot open the selected file (permission may have expired, please pick it again)"
+],
+[
+628,
+"无法移开旧核心（可能被占用）：%s",
+"Cannot move the old core aside (in use?): %s"
+],
+[
+629,
+"无法调起文件管理器，目录：%s",
+"Cannot open a file manager for: %s"
+],
+[
+630,
+"日志",
+"Logs"
+],
+[
+631,
+"日志报错",
+"Log errors"
+],
+[
+632,
+"时间",
+"Time"
+],
+[
+633,
+"时间戳为 [HH:mm:ss] 前缀，只影响控制台显示，不写入日志文件。",
+"Timestamps are an [HH:mm:ss] prefix that only affects the console view, not the log file."
+],
+[
+634,
+"时间戳前缀",
+"Timestamp prefix"
+],
+[
+635,
+"映射端口被占用时，从起始端口顺延取第一个可用端口。",
+"If the mapped port is taken, the first free one after the start port is used."
+],
+[
+636,
+"昨天 %s",
+"Yesterday %s"
+],
+[
+637,
+"显示时间戳",
+"Show timestamps"
+],
+[
+638,
+"显示背景",
+"Show background"
+],
+[
+639,
+"普通",
+"Normal"
+],
+[
+640,
+"普通黑",
+"Normal black"
+],
+[
+641,
+"暂停自动滚动",
+"Pause auto-scroll"
+],
+[
+642,
+"暂无启动失败记录",
+"No failed launches recorded"
+],
+[
+643,
+"暂无崩溃报告",
+"No crash reports"
+],
+[
+644,
+"暂无日志",
+"No logs yet"
+],
+[
+645,
+"更多",
+"More"
+],
+[
+646,
+"更多操作（导出 / 删除）",
+"More actions (export / delete)"
+],
+[
+647,
+"更换",
+"Change"
+],
+[
+648,
+"更改启用状态或增删后，重启服务端生效。",
+"Changes to enabled state, additions or removals take effect after a server restart."
+],
+[
+649,
+"更新方式",
+"Update method"
+],
+[
+650,
+"更新通道",
+"Update channel"
+],
+[
+651,
+"更早",
+"Earlier"
+],
+[
+652,
+"替换",
+"Replace"
+],
+[
+653,
+"替换核心 jar…",
+"Replacing core jar…"
+],
+[
+654,
+"最大人数",
+"Max players"
+],
+[
+655,
+"最大玩家",
+"Max players"
+],
+[
+656,
+"最新",
+"Latest"
+],
+[
+657,
+"最近 %s · 共 %s 份 · 点一下再备一份",
+"Latest %s · %s total · tap to back up again"
+],
+[
+658,
+"最近的运行记录",
+"Recent activity"
+],
+[
+659,
+"有其它备份任务正在进行，请稍后再恢复",
+"Another backup task is running — restore a bit later"
+],
+[
+660,
+"有新版本：%s（当前 %s）",
+"Update available: %s (current %s)"
+],
+[
+661,
+"服务器",
+"Server"
+],
+[
+662,
+"服务器日志",
+"Server log"
+],
+[
+663,
+"服务器标题（MOTD）",
+"Server MOTD"
+],
+[
+664,
+"服务器设置",
+"Server settings"
+],
+[
+665,
+"服务器运行中，重启后生效。",
+"The server is running; takes effect after restart."
+],
+[
+666,
+"服务地址",
+"Service URL"
+],
+[
+667,
+"服务端",
+"Server"
+],
+[
+668,
+"服务端会先生成 eula.txt 并退出，随后自动改写为 eula=true 再启动",
+"The server generates eula.txt and exits; the app then sets eula=true and starts it again"
+],
+[
+669,
+"服务端启动失败",
+"The server failed to start"
+],
+[
+670,
+"服务端按游戏版本选择需要的 Java",
+"The server picks the Java it needs based on the game version"
+],
+[
+671,
+"服务端未运行",
+"The server is not running"
+],
+[
+672,
+"服务端未运行：在线列表与 OP/踢出不可用，白名单仍可编辑。",
+"The server is not running: the online list and OP/kick are unavailable, but the whitelist is still editable."
+],
+[
+673,
+"服务端核心",
+"Server core"
+],
+[
+674,
+"服务端跑在 proot 提供的 Linux 里",
+"The server runs in a Linux environment provided by proot"
+],
+[
+675,
+"服务端跑在本地 proot 环境里",
+"The server runs in a local proot environment"
+],
+[
+676,
+"服务端运行后可输入命令",
+"Commands are available once the server runs"
+],
+[
+677,
+"服务端运行时会拉起前台服务，退后台不被系统回收。",
+"A foreground service keeps a running server alive when the app is backgrounded."
+],
+[
+678,
+"服务端退出后自动打包（auto_ 前缀），保留最近 %s 份",
+"Pack automatically after the server exits (auto_ prefix), keeping the latest %s"
+],
+[
+679,
+"未加入白名单：应用在后台可能被系统回收",
+"Not allowlisted: the app may be reclaimed while in the background"
+],
+[
+680,
+"未启动",
+"Not started"
+],
+[
+681,
+"未命名",
+"Unnamed"
+],
+[
+682,
+"未安装",
+"Not installed"
+],
+[
+683,
+"未就绪",
+"Not ready"
+],
+[
+684,
+"未授予存储权限，无法选择自定义目录",
+"Storage permission not granted; cannot pick a custom folder"
+],
+[
+685,
+"未生成",
+"Not generated"
+],
+[
+686,
+"未知",
+"Unknown"
+],
+[
+687,
+"未知（旧版本未记录）",
+"Unknown (not recorded by older versions)"
+],
+[
+688,
+"未能自动下载安装器；请手动放入 %s-*-installer.jar 后启动一次",
+"Could not download the installer automatically; place %s-*-installer.jar manually and start once"
+],
+[
+689,
+"未设置",
+"Not set"
+],
+[
+690,
+"未运行",
+"Not running"
+],
+[
+691,
+"未选择",
+"None selected"
+],
+[
+692,
+"未选择实例",
+"No instance selected"
+],
+[
+693,
+"未选择背景图",
+"No background image"
+],
+[
+694,
+"未部署，首次启动实例时会自动下载",
+"Not deployed — downloads automatically on first server start"
+],
+[
+695,
+"本机",
+"This device"
+],
+[
+696,
+"本轮会话已结束，已拒绝本次写入。",
+"This session has ended, so the write was denied."
+],
+[
+697,
+"本软件以 GNU GPL-3.0 发布，源码随发行提供。",
+"Released under GNU GPL-3.0; source is provided with the release."
+],
+[
+698,
+"极限模式（hardcore）",
+"Hardcore"
+],
+[
+699,
+"构建",
+"Build"
+],
+[
+700,
+"架构与 UI 体系参考 Fold Craft Launcher（FCL）与 ZalithLauncher2（均 GPL-3.0）；",
+"Architecture and UI are informed by Fold Craft Launcher (FCL) and ZalithLauncher2 (both GPL-3.0);"
+],
+[
+701,
+"查看",
+"View"
+],
+[
+702,
+"查看全文",
+"View full text"
+],
+[
+703,
+"查看启动日志",
+"View launch log"
+],
+[
+704,
+"查看日志",
+"View logs"
+],
+[
+705,
+"核心%s",
+"Core %s"
+],
+[
+706,
+"核心版本",
+"Core version"
+],
+[
+707,
+"核）",
+"cores)"
+],
+[
+708,
+"根据设备可用内存自动分配，不可手动修改",
+"Allocated from available device memory; cannot be changed manually"
+],
+[
+709,
+"检查 %s 的适配版本…",
+"Checking compatible versions of %s…"
+],
+[
+710,
+"检查/升级失败：%s",
+"Check / upgrade failed: %s"
+],
+[
+711,
+"检查失败（网络不可达？）",
+"Check failed (network unreachable?)"
+],
+[
+712,
+"检查失败：%s",
+"Check failed: %s"
+],
+[
+713,
+"检查文件…",
+"Checking the file…"
+],
+[
+714,
+"检查更新",
+"Check for updates"
+],
+[
+715,
+"检查更新失败",
+"Update check failed"
+],
+[
+716,
+"检查核心更新",
+"Check for core updates"
+],
+[
+717,
+"模型名（可多个，逗号分隔）",
+"Model names (comma-separated)"
+],
+[
+718,
+"模型配置",
+"Model settings"
+],
+[
+719,
+"模型配置 · 联网搜索",
+"Model settings · web search"
+],
+[
+720,
+"模拟距离：%s 区块",
+"Simulation distance: %s chunks"
+],
+[
+721,
+"模糊强度",
+"Blur strength"
+],
+[
+722,
+"模组",
+"Mods"
+],
+[
+723,
+"模组适用于 Fabric / Forge / NeoForge 类服务端（当前：%s）。",
+"Mods work on Fabric / Forge / NeoForge servers (current: %s)."
+],
+[
+724,
+"正在下载更新",
+"Downloading update"
+],
+[
+725,
+"正在下载服务端核心",
+"Downloading the server core"
+],
+[
+726,
+"正在取消…",
+"Cancelling…"
+],
+[
+727,
+"正在处理：%s，可随时取消",
+"Processing: %s — you can cancel anytime"
+],
+[
+728,
+"正在安装",
+"Installing"
+],
+[
+729,
+"正在思考…（首次响应可能要十几秒）",
+"Thinking… (the first response can take ten seconds or so)"
+],
+[
+730,
+"正在拉取 %s 的版本列表…",
+"Fetching the version list for %s…"
+],
+[
+731,
+"正在更新（%s/%s）%s",
+"Updating (%s/%s) %s"
+],
+[
+732,
+"正在检查…",
+"Checking…"
+],
+[
+733,
+"正在检查更新…",
+"Checking for updates…"
+],
+[
+734,
+"正在检查（%s/%s）%s",
+"Checking (%s/%s) %s"
+],
+[
+735,
+"正在获取列表…",
+"Fetching the list…"
+],
+[
+736,
+"正在读取更早的日志…",
+"Reading earlier logs…"
+],
+[
+737,
+"正在运行的服务端不受影响（它们跑在前台服务里）。",
+"Running servers are unaffected (they live in a foreground service)."
+],
+[
+738,
+"正在部署 Linux 环境",
+"Deploying the Linux environment"
+],
+[
+739,
+"正式版",
+"Release"
+],
+[
+740,
+"正版验证",
+"Online mode"
+],
+[
+741,
+"正版验证（online-mode）",
+"Online mode"
+],
+[
+742,
+"每次启动的完整输出与退出码（含崩溃报告）",
+"Full output and exit code of every launch (including crash reports)"
+],
+[
+743,
+"每次正常停止后备份世界，保留最近 5 份",
+"Back up the world after each clean stop, keeping the latest 5"
+],
+[
+744,
+"每行前面带上时分秒",
+"Prefix each line with the time"
+],
+[
+745,
+"没取到局域网地址：确认已连 Wi-Fi 或开了热点，然后点「刷新」。",
+"No LAN address found: make sure Wi-Fi is connected or a hotspot is on, then tap Refresh."
+],
+[
+746,
+"没取到版本列表，检查网络后重试",
+"Could not fetch the version list — check your network and try again"
+],
+[
+747,
+"没有匹配的版本",
+"No matching version"
+],
+[
+748,
+"没有可启动的实例",
+"No instances to start"
+],
+[
+749,
+"没有可打开该链接的应用",
+"No app can open this link"
+],
+[
+750,
+"没有可配置的实例",
+"No instances to configure"
+],
+[
+751,
+"没有已装的%s 可检查。",
+"No installed %s to check."
+],
+[
+752,
+"没有找到相关%s",
+"No matching %s found"
+],
+[
+753,
+"没有玩家在线时自动暂停服务器以节省资源（属性 pause-when-empty-seconds）",
+"Pause the server when nobody is online to save resources (pause-when-empty-seconds)"
+],
+[
+754,
+"流程失败",
+"Procedure failed"
+],
+[
+755,
+"浅色模式",
+"Light mode"
+],
+[
+756,
+"液态玻璃",
+"Liquid glass"
+],
+[
+757,
+"深度思考",
+"Deep thinking"
+],
+[
+758,
+"深度思考中…（先出推理再出答案，可能要一两分钟）",
+"Thinking deeply… (reasoning first, then the answer; may take a minute or two)"
+],
+[
+759,
+"深色样式",
+"Dark style"
+],
+[
+760,
+"深色模式",
+"Dark mode"
+],
+[
+761,
+"深色背景图选「白色」、浅色图选「黑色」可保证可读性",
+"Pick “white” over a dark background image and “black” over a light one for readability"
+],
+[
+762,
+"添加",
+"Add"
+],
+[
+763,
+"清屏",
+"Clear screen"
+],
+[
+764,
+"清晰",
+"Clear"
+],
+[
+765,
+"清空",
+"Clear"
+],
+[
+766,
+"清空名单",
+"Clear list"
+],
+[
+767,
+"清空对话",
+"Clear conversation"
+],
+[
+768,
+"清空崩溃报告？",
+"Clear crash reports?"
+],
+[
+769,
+"清空应用日志？",
+"Clear app logs?"
+],
+[
+770,
+"清空控制台",
+"Clear console"
+],
+[
+771,
+"清空日志",
+"Clear logs"
+],
+[
+772,
+"清空白名单？",
+"Clear the whitelist?"
+],
+[
+773,
+"清空记录",
+"Clear records"
+],
+[
+774,
+"清除搜索",
+"Clear search"
+],
+[
+775,
+"清除背景图",
+"Clear background image"
+],
+[
+776,
+"游戏内存",
+"Game memory"
+],
+[
+777,
+"游戏分配",
+"Game mode"
+],
+[
+778,
+"游戏分配 %s",
+"Game mode %s"
+],
+[
+779,
+"游戏模式",
+"Game mode"
+],
+[
+780,
+"游戏版本",
+"Game version"
+],
+[
+781,
+"点 chip 直接把命令发给服务端；长按 chip 也可快速删除。最多 12 条。",
+"Tap a chip to send the command to the server; long-press a chip to delete it. Up to 12."
+],
+[
+782,
+"点「下载并安装」开始更新",
+"Tap “Download and install” to update"
+],
+[
+783,
+"点卡片进控制台 · 长按置顶或删除 · 运行中的实例由前台服务保活",
+"Tap a card for the console · long-press to pin or delete · running servers are kept alive by a foreground service"
+],
+[
+784,
+"点右上角 ＋ 新建",
+"Tap + in the top right to create one"
+],
+[
+785,
+"点右上角 ＋ 选择核心与版本",
+"Tap + in the top right and pick a core and version"
+],
+[
+786,
+"点圆盘或右侧按钮启动最近使用的实例",
+"Tap the dial or the button on the right to start your most recent instance"
+],
+[
+787,
+"点此查看条款",
+"View the terms"
+],
+[
+788,
+"版本列表加载失败，请检查网络",
+"Failed to load the version list — check your network"
+],
+[
+789,
+"玩家",
+"Players"
+],
+[
+790,
+"玩家内存",
+"Players and memory"
+],
+[
+791,
+"玩家名",
+"Player name"
+],
+[
+792,
+"玩家名不合法",
+"Invalid player name"
+],
+[
+793,
+"玩家名为 1~16 个字符，不能含空格或引号",
+"Player names are 1–16 characters with no spaces or quotes"
+],
+[
+794,
+"玩家名超过 16 个字符",
+"Player name exceeds 16 characters"
+],
+[
+795,
+"玩家管理",
+"Player management"
+],
+[
+796,
+"玩法",
+"Gameplay"
+],
+[
+797,
+"环境与诊断",
+"Environment and diagnostics"
+],
+[
+798,
+"环境就绪，可以新建实例了",
+"Environment ready — you can create an instance now"
+],
+[
+799,
+"环境已就绪",
+"Environment ready"
+],
+[
+800,
+"环境自检",
+"Environment self-check"
+],
+[
+801,
+"环境部署失败",
+"Environment deployment failed"
+],
+[
+802,
+"环境部署完成",
+"Environment deployed"
+],
+[
+803,
+"环境部署超时，请查看诊断日志",
+"Environment deployment timed out — check the diagnostics log"
+],
+[
+804,
+"现代模组加载器 · 面向新版本",
+"Modern mod loader · for newer versions"
+],
+[
+805,
+"现在什么情况？",
+"What's going on?"
+],
+[
+806,
+"生存",
+"Survival"
+],
+[
+807,
+"生成 eula.txt",
+"Generate eula.txt"
+],
+[
+808,
+"用其他应用打开",
+"Open with another app"
+],
+[
+809,
+"用建议值",
+"Use suggested value"
+],
+[
+810,
+"电池优化",
+"Battery optimization"
+],
+[
+811,
+"电池优化 · 更新通道 · 自动检查",
+"Battery optimization · update channel · automatic checks"
+],
+[
+812,
+"电池优化白名单",
+"Battery optimization allowlist"
+],
+[
+813,
+"界面语言",
+"App language"
+],
+[
+814,
+"留空则用「核心-版本」命名",
+"Leave empty to name it “core-version”"
+],
+[
+815,
+"留空自动分配",
+"Leave empty to allocate automatically"
+],
+[
+816,
+"留空自动命名",
+"Leave empty to name automatically"
+],
+[
+817,
+"白名单",
+"Whitelist"
+],
+[
+818,
+"白名单已清空",
+"Whitelist cleared"
+],
+[
+819,
+"白名单当前已启用 —— 清空后没人能进服。",
+"The whitelist is enabled — after clearing, nobody can join."
+],
+[
+820,
+"白名单直接改文件，开服前后都能用；OP / 踢出需要服务端运行中。",
+"The whitelist edits the file directly and works whether or not the server runs; OP / kick need a running server."
+],
+[
+821,
+"白名单（%s 人）",
+"Whitelist (%s players)"
+],
+[
+822,
+"白色",
+"White"
+],
+[
+823,
+"监听地址不是有效的 IPv4",
+"The listen address is not a valid IPv4 address"
+],
+[
+824,
+"监听地址与端口",
+"Listen address and port"
+],
+[
+825,
+"监听地址选 0.0.0.0 时局域网内设备均可访问；请妥善保管令牌，不用时关闭。",
+"With 0.0.0.0 any device on your LAN can connect; keep the token safe and turn the service off when unused."
+],
+[
+826,
+"监听端口",
+"Listen port"
+],
+[
+827,
+"目录：%s",
+"Folder: %s"
+],
+[
+828,
+"目标版本",
+"Target version"
+],
+[
+829,
+"相关度",
+"Relevance"
+],
+[
+830,
+"知道了",
+"Got it"
+],
+[
+831,
+"确定",
+"OK"
+],
+[
+832,
+"确认不再需要那份原文后，点下面的按钮清除。",
+"Once you no longer need that original text, clear it with the button below."
+],
+[
+833,
+"确认安装",
+"Confirm install"
+],
+[
+834,
+"磨砂",
+"Frosted"
+],
+[
+835,
+"禁止＝永不执行（并会告诉模型它被禁用了，免得反复重试）。",
+"Forbidden = never run (and the model is told it is disabled, to avoid retrying)."
+],
+[
+836,
+"离线客户端也能进入（局域网常用）",
+"Offline clients may join too (common on LAN)"
+],
+[
+837,
+"移出名单立刻踢下线",
+"Removing from the list kicks the player immediately"
+],
+[
+838,
+"移出白名单",
+"Remove from whitelist"
+],
+[
+839,
+"移除失败",
+"Remove failed"
+],
+[
+840,
+"稍后",
+"Later"
+],
+[
+841,
+"空服自动暂停",
+"Pause when empty"
+],
+[
+842,
+"空格分隔，例如 -XX:+UseG1GC",
+"Space-separated, e.g. -XX:+UseG1GC"
+],
+[
+843,
+"空格分隔，重启后生效；写错会导致启动失败（原因见控制台）。Forge 也可写 user_jvm_args.txt",
+"Space-separated, applied after a restart; a typo can prevent startup (see the console). Forge can also use user_jvm_args.txt"
+],
+[
+844,
+"立即备份",
+"Back up now"
+],
+[
+845,
+"立即检查更新",
+"Check for updates now"
+],
+[
+846,
+"立即终止",
+"Terminate now"
+],
+[
+847,
+"端口",
+"Port"
+],
+[
+848,
+"端口 %s · %s",
+"Port %s · %s"
+],
+[
+849,
+"端口、绑定地址与访问令牌",
+"Port, bind address and access token"
+],
+[
+850,
+"端口需在 1024 ~ 65535",
+"The port must be between 1024 and 65535"
+],
+[
+851,
+"端口需在 1024–65535 之间",
+"The port must be between 1024 and 65535"
+],
+[
+852,
+"端口（1024–65535）",
+"Port (1024–65535)"
+],
+[
+853,
+"第 %s 步，共 %s 步 · %s",
+"Step %s of %s · %s"
+],
+[
+854,
+"第一次使用需要下载 Linux 运行时（约 60–200 MB，视架构与网络）。",
+"The first run downloads the Linux runtime (about 60–200 MB, depending on architecture and network)."
+],
+[
+855,
+"第三方组件声明",
+"Third-party notices"
+],
+[
+856,
+"等宽字体，%s sp",
+"Monospace, %s sp"
+],
+[
+857,
+"筛选与搜索",
+"Filters and search"
+],
+[
+858,
+"简体中文",
+"Simplified Chinese"
+],
+[
+859,
+"简单",
+"Easy"
+],
+[
+860,
+"精确设置内存",
+"Set memory precisely"
+],
+[
+861,
+"精确输入",
+"Exact input"
+],
+[
+862,
+"系统密钥库不可用或写入失败，API Key 未保存。请检查设备安全组件后重试；应用不会降级为明文存储。",
+"The system keystore is unavailable or rejected the write, so the API key was not saved. Check the device's security components and retry; the app does not fall back to plain-text storage."
+],
+[
+863,
+"系统未提供该设置入口（部分机型会屏蔽）",
+"This system setting is unavailable (some devices hide it)"
+],
+[
+864,
+"素纸",
+"Paper"
+],
+[
+865,
+"素纸偏暖、墨夜偏冷，两者共用同一套版式",
+"Paper runs warm, Ink night runs cool — both share the same layout"
+],
+[
+866,
+"纸感 / 墨夜 · 自绘视图",
+"Paper / Ink night · custom views"
+],
+[
+867,
+"经典插件生态 · 构建较慢",
+"Classic plugin ecosystem · slower builds"
+],
+[
+868,
+"经典模组加载器 · 兼容老模组",
+"Classic mod loader · supports older mods"
+],
+[
+869,
+"绑定 0.0.0.0 会允许同一局域网内的设备访问；只在本机用请填 127.0.0.1。",
+"Binding 0.0.0.0 lets devices on your LAN connect; use 127.0.0.1 for local-only access."
+],
+[
+870,
+"绑定地址",
+"Bind address"
+],
+[
+871,
+"结束",
+"End"
+],
+[
+872,
+"继续安装会用它替换掉原文件（Bukkit / Fabric 按文件名加载，改名会让同一个",
+"Continuing replaces the original file (Bukkit / Fabric load by filename, so renaming makes the same"
+],
+[
+873,
+"继续等它存完",
+"Keep waiting"
+],
+[
+874,
+"编辑",
+"Edit"
+],
+[
+875,
+"编辑配置",
+"Edit profile"
+],
+[
+876,
+"置顶",
+"Pin to top"
+],
+[
+877,
+"置顶到顶栏",
+"Pin to top bar"
+],
+[
+878,
+"置顶的实例排在最前",
+"Pinned instances come first"
+],
+[
+879,
+"置顶的排在最前",
+"Pinned items come first"
+],
+[
+880,
+"联网搜索失败：%s（按本地信息回答）",
+"Web search failed: %s (answering from local info)"
+],
+[
+881,
+"联网查资料",
+"Look things up online"
+],
+[
+882,
+"背景图",
+"Background image"
+],
+[
+883,
+"背景图片",
+"Background image"
+],
+[
+884,
+"自动",
+"Auto"
+],
+[
+885,
+"自动写入失败",
+"Automatic write failed"
+],
+[
+886,
+"自动分配内存",
+"Allocate memory automatically"
+],
+[
+887,
+"自动分配范围",
+"Auto-assign range"
+],
+[
+888,
+"自动检查更新",
+"Check for updates automatically"
+],
+[
+889,
+"自动：按 MC 版本推荐 Java %s",
+"Auto: Java %s recommended for this MC version"
+],
+[
+890,
+"自定义",
+"Custom"
+],
+[
+891,
+"自定义壁纸 · 选图即用，无需裁剪",
+"Custom wallpaper · pick and go, no cropping"
+],
+[
+892,
+"自定义目录 · 可用",
+"Custom folder · available"
+],
+[
+893,
+"自定义目录当前不可用（已回落到默认目录）",
+"The custom folder is unavailable (fell back to the default)"
+],
+[
+894,
+"自定义颜色",
+"Custom color"
+],
+[
+895,
+"范围 %s ~ %s MB，每 %s MB 一档；",
+"Range %s – %s MB in %s MB steps; "
+],
+[
+896,
+"范围 %s–%s MB，按 %s MB 对齐",
+"Range %s–%s MB, aligned to %s MB"
+],
+[
+897,
+"范围 512 MB ~ 8192 MB",
+"Range 512 MB – 8192 MB"
+],
+[
+898,
+"范围无效：起止须在 1024 ~ 65535，且起始不大于结束",
+"Invalid range: both ends must be 1024–65535 and the start must not exceed the end"
+],
+[
+899,
+"被用户设置拒绝：写入文件工具已被禁用。不要重试该工具，",
+"Denied by user settings: the write-file tool is disabled. Do not retry it;"
+],
+[
+900,
+"规则开关",
+"Rules"
+],
+[
+901,
+"视距：%s 区块",
+"View distance: %s chunks"
+],
+[
+902,
+"解压中…",
+"Extracting…"
+],
+[
+903,
+"解压中… %s MB",
+"Extracting… %s MB"
+],
+[
+904,
+"解析 %s 版本…",
+"Resolving %s versions…"
+],
+[
+905,
+"解析下载地址…",
+"Resolving download URL…"
+],
+[
+906,
+"解析适配版本失败",
+"Failed to resolve a compatible version"
+],
+[
+907,
+"警告",
+"Warning"
+],
+[
+908,
+"认不出来源（不是从 Modrinth 装的，或被改过）",
+"Unrecognized source (not installed from Modrinth, or modified)"
+],
+[
+909,
+"记忆",
+"Memory"
+],
+[
+910,
+"许可证与第三方组件",
+"Licenses and third-party components"
+],
+[
+911,
+"许可证文本读取失败：%s",
+"Failed to read the license text: %s"
+],
+[
+912,
+"设为 OP",
+"Make OP"
+],
+[
+913,
+"设备",
+"Device"
+],
+[
+914,
+"设备中已使用 %s / 设备总内存 %s",
+"%s used of %s total device memory"
+],
+[
+915,
+"设备共 %s · 建议 %s MB",
+"%s total · %s MB suggested"
+],
+[
+916,
+"设备可分配给单个实例的上限约 %s MB。分配偏小会在生成区块时卡顿，偏大会挤占系统。",
+"A single instance can use about %s MB at most. Too little causes stutter while generating chunks; too much squeezes the system."
+],
+[
+917,
+"设置",
+"Settings"
+],
+[
+918,
+"设置背景图失败",
+"Failed to set the background image"
+],
+[
+919,
+"访问令牌",
+"Access token"
+],
+[
+920,
+"诊断信息与崩溃现场",
+"Diagnostics and crash reports"
+],
+[
+921,
+"诊断日志",
+"Diagnostics log"
+],
+[
+922,
+"试试这样问",
+"Try asking"
+],
+[
+923,
+"该备份文件将被永久删除，无法恢复。",
+"This backup is deleted permanently."
+],
+[
+924,
+"该工具已被禁用，不要重试，请直接告诉用户需要什么。",
+"This tool is disabled. Do not retry; tell the user what is needed instead."
+],
+[
+925,
+"该文件不允许通过 AI 修改，请改用其它方案，或直接告诉用户应该怎么改。",
+"This file cannot be modified through AI; use another approach or tell the user how to change it."
+],
+[
+926,
+"该核心没有可选构建，将取最新",
+"This core has no selectable builds — the latest will be used"
+],
+[
+927,
+"该端口已被其它实例占用",
+"That port is already used by another instance"
+],
+[
+928,
+"请先停止服务端再升级核心",
+"Stop the server before upgrading the core"
+],
+[
+929,
+"请先停止服务端再升级（运行中的进程还占着旧 jar）",
+"Stop the server before upgrading (the running process still holds the old jar)"
+],
+[
+930,
+"请先停止服务端再恢复备份",
+"Stop the server before restoring a backup"
+],
+[
+931,
+"请告诉用户先选中一个实例。",
+"Please ask the user to select an instance first."
+],
+[
+932,
+"请在「新建」里建一个同版本的服务端，或手动放入可运行的核心",
+"Create a server of the same version from “New”, or place a runnable core manually"
+],
+[
+933,
+"请在系统设置中授予「所有文件访问」后，再次点击选择目录",
+"Grant “all files access” in system settings, then pick the folder again"
+],
+[
+934,
+"请新建一个同版本实例并把 world / config 搬过去。",
+"Create a new instance of the same version and move world / config over."
+],
+[
+935,
+"请求忽略电池优化失败",
+"Failed to request battery optimization exemption"
+],
+[
+936,
+"请直接告诉用户需要自己修改什么。",
+"Tell the user what they need to change themselves."
+],
+[
+937,
+"请输入 0.5 ~ 8 之间的数字（如 2.5）",
+"Enter a number between 0.5 and 8 (e.g. 2.5)"
+],
+[
+938,
+"请选 server.jar 本身：Paper/Purpur 选 paper-x.jar，Forge 选安装器生成的 ",
+"Pick server.jar itself: paper-x.jar for Paper/Purpur, the installer output for Forge — "
+],
+[
+939,
+"读取不会改动文件，但内容会随本轮提问发给你配置的 AI 服务地址。",
+"Reading does not modify the file, but its content is sent with this turn to the AI service you configured."
+],
+[
+940,
+"读取中…",
+"Reading…"
+],
+[
+941,
+"读取所选文件…",
+"Reading the selected file…"
+],
+[
+942,
+"读取敏感文件（凭据、ops.json、开了 rcon 的 server.properties）始终要确认，",
+"Reading sensitive files (credentials, ops.json, server.properties with rcon) always asks first and"
+],
+[
+943,
+"读取流程失败",
+"Read procedure failed"
+],
+[
+944,
+"谁在线？",
+"Who's online?"
+],
+[
+945,
+"调整控制台字号",
+"Adjust console font size"
+],
+[
+946,
+"起始",
+"Start"
+],
+[
+947,
+"超过设备内存的 80%（设备仅 %s）",
+"Exceeds 80% of device memory (only %s available)"
+],
+[
+948,
+"超过设备内存的 80%（设备共 %s）",
+"Exceeds 80% of device memory (%s total)"
+],
+[
+949,
+"越高越暗，0 为不遮",
+"Higher is darker; 0 means no scrim"
+],
+[
+950,
+"跟随主题",
+"Follow theme"
+],
+[
+951,
+"跟随系统",
+"Follow system"
+],
+[
+952,
+"踢出",
+"Kick"
+],
+[
+953,
+"轻量模组加载器 · 启动快",
+"Lightweight mod loader · fast startup"
+],
+[
+954,
+"输入关键词后回车，或点右侧搜索图标；结果按上面的排序方式显示",
+"Type a keyword and press Enter, or tap the search icon; results use the sort order above"
+],
+[
+955,
+"输入命令（stop / op…）",
+"Type a command (stop / op…)"
+],
+[
+956,
+"输入命令，如 list / say hi",
+"Type a command, e.g. list / say hi"
+],
+[
+957,
+"运行中",
+"Running"
+],
+[
+958,
+"运行日志",
+"Run log"
+],
+[
+959,
+"运行时长",
+"Uptime"
+],
+[
+960,
+"运行状态",
+"Status"
+],
+[
+961,
+"运行环境为 proot + Ubuntu 24.04 rootfs。完整第三方组件清单见 THIRD_PARTY_NOTICES.md。",
+"The runtime is proot + an Ubuntu 24.04 rootfs. See THIRD_PARTY_NOTICES.md for the full component list."
+],
+[
+962,
+"返回",
+"Back"
+],
+[
+963,
+"返回选择核心",
+"Back to core selection"
+],
+[
+964,
+"返回选择版本",
+"Back to version selection"
+],
+[
+965,
+"还没有备份 · 世界数据珍贵，建议现在就备一份",
+"No backups yet · world data is precious — back it up now"
+],
+[
+966,
+"还没有备份。世界数据珍贵，建议开服前/后定期备份。",
+"No backups yet. World data is precious — back up regularly before and after running the server."
+],
+[
+967,
+"还没有安装 Java",
+"No Java installed yet"
+],
+[
+968,
+"还没有安装%s。搜索并安装后在此管理启用状态。",
+"No %s installed yet. Search and install, then manage them here."
+],
+[
+969,
+"还没有实例",
+"No instances yet"
+],
+[
+970,
+"还没有实例，先去首页新建",
+"No instances yet — create one from Home"
+],
+[
+971,
+"还没有快捷命令，在下面输入第一条",
+"No quick commands yet — add the first one below"
+],
+[
+972,
+"还没有技能。在实例目录下建 skills/<名字>/SKILL.md 即可（可以从别处拷）。",
+"No skills yet. Create skills/<name>/SKILL.md in the instance folder (you can copy one from elsewhere)."
+],
+[
+973,
+"还没有日志文件",
+"No log files yet"
+],
+[
+974,
+"还没有服务端",
+"No servers yet"
+],
+[
+975,
+"还没有服务端实例",
+"No server instances yet"
+],
+[
+976,
+"还没有服务端实例，去「服务端」页新建",
+"No server instances yet — create one from the Servers page"
+],
+[
+977,
+"还没有输出",
+"No output yet"
+],
+[
+978,
+"还没有配置 AI：点右上角的滑块图标进入设置，填入 API Key（默认 DeepSeek）即可开始对话。",
+"No AI configured yet: tap the slider icon in the top right, enter an API key (DeepSeek by default) and start chatting."
+],
+[
+979,
+"还没有配置 —— 点「新增配置」已预填 DeepSeek 默认值，填上你的 Key 即可用。",
+"Nothing configured yet — “New profile” is pre-filled with DeepSeek defaults; add your key and go."
+],
+[
+980,
+"这一步需要你先确认。",
+"This step needs your confirmation first."
+],
+[
+981,
+"这个分类下没有实例",
+"No instances in this category"
+],
+[
+982,
+"这个包里没有服务端要用的文件（%s 个纯客户端模组已跳过）",
+"This pack has nothing a server can use (%s client-only mods skipped)"
+],
+[
+983,
+"这个文件里可能有敏感内容，需要你先确认。",
+"This file may contain sensitive content and needs your confirmation first."
+],
+[
+984,
+"这些参数会直接拼进 java 命令行。写错会导致服务端起不来，启动日志里能看到具体报错。",
+"These arguments are appended to the java command line. A typo can stop the server from starting; the launch log shows the exact error."
+],
+[
+985,
+"这是 CurseForge 格式的整合包：清单只记录了 %s 个模组的",
+"This is a CurseForge modpack: its manifest only records %s mods'"
+],
+[
+986,
+"这是手动导入的 jar，没有上游可以对比 —— 需要你自己下载新版覆盖",
+"This is a manually imported jar with no upstream to compare against — download the new version yourself and replace it"
+],
+[
+987,
+"远古测试版",
+"Old beta"
+],
+[
+988,
+"远古预览版",
+"Old alpha"
+],
+[
+989,
+"连接地址",
+"Connection address"
+],
+[
+990,
+"连接地址（MC 客户端「多人游戏 → 直接连接」粘贴）",
+"Connection address (paste into Multiplayer → Direct Connect in the MC client)"
+],
+[
+991,
+"选「自动」时按 MC 版本推断，与旧版行为一致。",
+"With “Auto” the Java version is inferred from the MC version, matching older behaviour."
+],
+[
+992,
+"选择",
+"Select"
+],
+[
+993,
+"选择 Java 版本",
+"Select Java version"
+],
+[
+994,
+"选择二级色",
+"Choose accent color"
+],
+[
+995,
+"选择图片",
+"Pick image"
+],
+[
+996,
+"选择图片后自动开启",
+"Enabled automatically after picking an image"
+],
+[
+997,
+"选择服务端核心",
+"Select server core"
+],
+[
+998,
+"选择构建",
+"Select build"
+],
+[
+999,
+"选择游戏版本",
+"Select game version"
+],
+[
+1000,
+"选择版本",
+"Select version"
+],
+[
+1001,
+"选择的文件看起来不是 Minecraft 服务端（%s）。",
+"The selected file does not look like a Minecraft server (%s)."
+],
+[
+1002,
+"选择目录",
+"Choose folder"
+],
+[
+1003,
+"选核心",
+"Choose core"
+],
+[
+1004,
+"选核心与版本下载，或导入已有的 server.jar",
+"Download a core and version, or import an existing server.jar"
+],
+[
+1005,
+"选核心与版本，应用会下载 jar 并建目录",
+"Pick a core and version; the app downloads the jar and creates the folder"
+],
+[
+1006,
+"选核心与版本，应用会下载 jar、建目录、配好 server.properties",
+"Pick a core and version; the app downloads the jar, creates the folder and sets up server.properties"
+],
+[
+1007,
+"选版本与资源",
+"Choose version and resources"
+],
+[
+1008,
+"逐个工具决定 AI 能不能自己动手。自动＝需要时直接执行；每次询问＝执行前弹确认卡；",
+"Decide per tool whether the AI may act on its own. Automatic = run as needed; Ask = show a confirmation card first;"
+],
+[
+1009,
+"遮罩浓度",
+"Scrim opacity"
+],
+[
+1010,
+"部署",
+"Deploy"
+],
+[
+1011,
+"部署 Linux 环境",
+"Deploy Linux environment"
+],
+[
+1012,
+"部署失败",
+"Deployment failed"
+],
+[
+1013,
+"配置",
+"Config"
+],
+[
+1014,
+"配置名称",
+"Profile name"
+],
+[
+1015,
+"配置已保存；运行中的服务器将在重启后生效。",
+"Configuration saved; a running server applies it after restart."
+],
+[
+1016,
+"配置文件读取失败",
+"Failed to read the config file"
+],
+[
+1017,
+"重启",
+"Restart"
+],
+[
+1018,
+"重启中",
+"Restarting"
+],
+[
+1019,
+"重启会先优雅停服",
+"Restart stops the server gracefully first"
+],
+[
+1020,
+"重启会先优雅停服再拉起",
+"Restart stops the server gracefully before starting again"
+],
+[
+1021,
+"重启服务端",
+"Restart server"
+],
+[
+1022,
+"重命名",
+"Rename"
+],
+[
+1023,
+"重命名实例",
+"Rename instance"
+],
+[
+1024,
+"重新检查",
+"Check again"
+],
+[
+1025,
+"重新生成",
+"Regenerate"
+],
+[
+1026,
+"重新生成后旧令牌立即失效，已配置的客户端要改用新令牌。",
+"Regenerating invalidates the old token immediately; configured clients must switch to the new one."
+],
+[
+1027,
+"重试",
+"Retry"
+],
+[
+1028,
+"重试下载",
+"Retry download"
+],
+[
+1029,
+"重试下载（断点续传）",
+"Retry download (resumes)"
+],
+[
+1030,
+"错误",
+"Error"
+],
+[
+1031,
+"问问 AI：现在什么情况？",
+"Ask AI: what's going on?"
+],
+[
+1032,
+"问问你的服务器",
+"Ask your server"
+],
+[
+1033,
+"附加 JVM 参数",
+"Extra JVM arguments"
+],
+[
+1034,
+"附加请求参数（JSON，可选）",
+"Extra request parameters (JSON, optional)"
+],
+[
+1035,
+"随时可切回「仅建议」。",
+"You can switch back to “Suggest only” at any time."
+],
+[
+1036,
+"隐藏时间戳",
+"Hide timestamps"
+],
+[
+1037,
+"难度",
+"Difficulty"
+],
+[
+1038,
+"需 Fabric/Forge 类核心",
+"Needs a Fabric/Forge-family core"
+],
+[
+1039,
+"需 Paper 类核心",
+"Needs a Paper-family core"
+],
+[
+1040,
+"预览已截断：仅显示前 %s 字符，共 %s 字符",
+"Preview truncated: showing the first %s of %s characters"
+],
+[
+1041,
+"预览版优先推送最新功能（含测试版本）；正式版仅推送稳定发布",
+"Preview ships the newest features (including betas); Stable ships only stable releases"
+],
+[
+1042,
+"预览版（含测试版）",
+"Preview (incl. betas)"
+],
+[
+1043,
+"颜色来源",
+"Color source"
+],
+[
+1044,
+"首次启动",
+"First start"
+],
+[
+1045,
+"首次启动 · 生成 eula.txt",
+"First start · generating eula.txt"
+],
+[
+1046,
+"首次启动需要确认 Minecraft EULA",
+"The first start requires accepting the Minecraft EULA"
+],
+[
+1047,
+"高级设置",
+"Advanced settings"
+],
+[
+1048,
+"黑色",
+"Black"
+],
+[
+1049,
+"默认位置 · 手机根目录 KazeS/",
+"Default · KazeS/ in device root"
+],
+[
+1050,
+"默认按游戏版本自动推断",
+"Inferred from the game version by default"
+],
+[
+1051,
+"默认游戏模式",
+"Default game mode"
+],
+[
+1052,
+"（下次启动生效）",
+"(takes effect next start)"
+],
+[
+1053,
+"（低内存）",
+"(low memory)"
+],
+[
+1054,
+"（共 %s 个）",
+"(%s total)"
+],
+[
+1055,
+"（尚未生成，应用启动时会写入一次）",
+"(not generated yet — written once when the app starts)"
+],
+[
+1056,
+"（当前进程仍按旧值运行，重启后生效）",
+"(the running process still uses the old value; takes effect after restart)"
+],
+[
+1057,
+"（当前进程仍按旧参数运行，重启后生效）",
+"(the running process still uses the old arguments; takes effect after restart)"
+],
+[
+1058,
+"（当前进程仍按旧版本运行，重启后生效）",
+"(the running process still uses the old version; takes effect after restart)"
+],
+[
+1059,
+"（或仓库暂未发布更新）",
+"(or no update has been published yet)"
+],
+[
+1060,
+"（文件不存在）",
+"(file does not exist)"
+],
+[
+1061,
+"（无描述）",
+"(no description)"
+],
+[
+1062,
+"（暂无日志）",
+"(no logs yet)"
+],
+[
+1063,
+"（暂无记忆）",
+"(no memory yet)"
+],
+[
+1064,
+"（有 %s 条提示，见控制台）",
+"(%s notices — see the console)"
+],
+[
+1065,
+"（未选择实例）",
+"(no instance selected)"
+],
+[
+1066,
+"（模型没有给出分析文本）",
+"(the model returned no analysis text)"
+],
+[
+1067,
+"（模型没有给出更多分析，请换个问法继续）",
+"(the model gave no further analysis — try rephrasing)"
+],
+[
+1068,
+"（相对路径：%s）",
+"(relative path: %s)"
+],
+[
+1069,
+"（空）",
+"(empty)"
+],
+[
+1070,
+"（读取失败）",
+"(read failed)"
+],
+[
+1071,
+"，已摊平目录",
+", folder flattened"
+],
+[
+1072,
+"；依赖库齐全",
+"; all libraries present"
+]
+]

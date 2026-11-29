@@ -3,11 +3,14 @@ package com.kaze.newage.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,10 +28,12 @@ import com.kaze.newage.ui.components.M3ECardVariant
  *
  * 设计取舍：
  * - 只列**阻塞项**（WARN 不拦启动，列出来只会让用户以为是必须处理的）；
- * - BLOCKER 用错误色、WARN 用普通色（如果以后要把 WARN 也列出来）；
  * - 每条有 fix 的给一个按钮，点了直接执行并重试启动 —— 不让用户自己去翻设置；
  * - 保留「仍然启动」：极少数情况下我们的判断可能不准（比如自定义 jar），
- *   不能因为体检把用户锁死在门外。
+ *   不能因为体检把用户锁死在门外；
+ * - 修复执行期间**禁用所有按钮**：修复要写配置再重新启动，几百毫秒到几秒；
+ *   没有反馈时用户会连点，旧实现每点一次都走一遍修复（重复写配置、
+ *   重复提交启动，第二次被"已在启动中"挡掉，看起来像点了没反应）。
  */
 @Composable
 fun PreflightDialog(
@@ -37,11 +42,15 @@ fun PreflightDialog(
     onFix: (ServerPreflightCheck.Fix) -> Unit,
     onStartAnyway: () -> Unit,
     onDismiss: () -> Unit,
+    /** 正在执行修复：按钮全部禁用并显示进度，避免连点 */
+    fixing: Boolean = false,
+    /** 队列里还排着几个实例（>0 时提示用户后面还有） */
+    pendingCount: Int = 0,
 ) {
     val blockers = issues.filter { it.severity == ServerPreflightCheck.Severity.BLOCKER }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!fixing) onDismiss() },
         title = { Text(t("启动前发现 %s 个问题", blockers.size)) },
         text = {
             Column(
@@ -55,6 +64,19 @@ fun PreflightDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                if (fixing) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            t("正在应用修复并重新启动…"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+
                 blockers.forEach { issue ->
                     M3ECard(
                         variant = M3ECardVariant.Outlined,
@@ -65,6 +87,7 @@ fun PreflightDialog(
                         if (fix != null) {
                             TextButton(
                                 onClick = { onFix(fix) },
+                                enabled = !fixing,
                                 modifier = Modifier.align(Alignment.End),
                             ) {
                                 Text(fixLabel(fix))
@@ -72,13 +95,22 @@ fun PreflightDialog(
                         }
                     }
                 }
+
+                if (pendingCount > 0) {
+                    // 队列提示：别的实例也在等，用户知道关掉这个还有下一个
+                    Text(
+                        t("还有 %s 个实例在排队等待启动", pendingCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(t("取消")) }
+            TextButton(onClick = onDismiss, enabled = !fixing) { Text(t("取消")) }
         },
         dismissButton = {
-            TextButton(onClick = onStartAnyway) { Text(t("仍然启动")) }
+            TextButton(onClick = onStartAnyway, enabled = !fixing) { Text(t("仍然启动")) }
         },
     )
 }

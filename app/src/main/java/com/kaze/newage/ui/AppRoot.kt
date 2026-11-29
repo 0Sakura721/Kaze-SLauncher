@@ -173,6 +173,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // 不会触发重组，修复动作改了配置后弹窗里的实例对象仍是旧的
     //（lint 的 StateFlowValueCalledInComposition 抓的就是这个）。
     val preflightState by viewModel.preflight.collectAsStateWithLifecycle()
+    // 修复执行中：弹窗按钮禁用 + 显示进度（避免用户连点触发重复修复）
+    val preflightFixing by viewModel.fixing.collectAsStateWithLifecycle()
     val preflightInstances by viewModel.instances.collectAsStateWithLifecycle()
     val updateInfo = (updateState as? AppUpdateState.Found)?.info
     val updateDownloading = (updateState as? AppUpdateState.Downloading)
@@ -494,6 +496,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 if (target != null) viewModel.startInstanceAnyway(target) else viewModel.dismissPreflight()
             },
             onDismiss = { viewModel.dismissPreflight() },
+            fixing = preflightFixing,
+            pendingCount = blocked.pending.size,
         )
     }
         }
