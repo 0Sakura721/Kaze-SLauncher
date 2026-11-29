@@ -66,7 +66,7 @@ class ProotEnvironment(
      * 十几万行（每行都参与上面的拷贝）。
      */
     private val _log = MutableStateFlow<List<String>>(emptyList())
-    val log: StateFlow<List<String>> = _log.asStateFlow()
+    override val log: StateFlow<List<String>> = _log.asStateFlow()
 
     /** 部署日志保留行数（超出丢最旧；界面上也会说明） */
     private val LOG_KEEP = 2_000
@@ -76,6 +76,28 @@ class ProotEnvironment(
         _log.update { cur ->
             if (cur.size >= LOG_KEEP) (cur + msg).takeLast(LOG_KEEP) else cur + msg
         }
+    }
+
+    /**
+     * 最后一次部署失败的**一句话原因**；成功后清空。
+     *
+     * 存在的理由是真机上那次「部署失败但界面一动不动」：`env.setup` 内部
+     * `catch` 之后往 [log] 里写了完整堆栈，然后置 `State.ERROR` —— 但
+     * `DefaultServerManager` 只看到 `!isReady`，抛出的是笼统的
+     * 「Linux 环境部署失败，请查看部署日志」，用户看到的控制台里
+     * 只有这一句，根本不知道去看哪个"部署日志"。
+     *
+     * 现在把原因单独存一份，调用方（服务端启动、UI 提示）可以直接读出来展示。
+     */
+    private val _lastError = MutableStateFlow<String?>(null)
+    override val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
+    /** 记一次部署失败：写日志 + 存原因 + 置 ERROR（三件事必须一起做） */
+    internal fun recordSetupFailure(reason: String, detail: String? = null) {
+        appendEnvLog("✗ $reason")
+        if (!detail.isNullOrBlank()) appendEnvLog(detail)
+        _lastError.value = reason
+        _state.value = State.ERROR
     }
 
     private val isSetupRunning = AtomicBoolean(false)
@@ -718,12 +740,28 @@ class ProotEnvironment(
 
             _items.value = _items.value.map { it.copy(done = true, phase = "") }
             _state.value = State.READY
+            _lastError.value = null   // 成功即清空上一次的失败原因
             onProgress(1f, "环境初始化完成")
             log(">>> 环境初始化完成！已安装 Java：${installedJdkVersions()}")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // **协程取消 ≠ 部署失败**。用户切后台/锁屏、系统回收作用域时都会走到这里。
+            // 旧实现同样被 `catch (e: Exception)` 接住，于是：
+            //   1. 界面上出现一个假的「部署失败：Job was cancelled」；
+            //   2. 取消信号被吞掉（CancellationException 必须重抛，否则协程无法正常收尾）。
+            // 现在恢复成「未完成」状态：不标记 ERROR，下次进入会重新尝试。
+            appendEnvLog("部署被中断（应用切到后台或任务被取消），下次启动会继续")
+            _state.value = State.NOT_INITIALIZED
+            _lastError.value = null
+            onProgress(0f, "部署已中断")
+            throw e
         } catch (e: Exception) {
             Log.w("KazeSLauncher", "env setup failed", e)
-            _state.value = State.ERROR
-            log("> 错误：${e.message}")
+            // 把原因存成一句话，别只写在日志里 —— 调用方只读得到 Message，
+            // 用户看到的控制台就只有「部署失败」四个字（真机上就是这么发生的）
+            recordSetupFailure(
+                reason = e.message?.takeIf { it.isNotBlank() } ?: (e::class.simpleName ?: "部署失败"),
+                detail = e.stackTraceToString().lineSequence().take(6).joinToString("\n"),
+            )
             onProgress(0f, "部署失败：${e.message}")
         } finally {
             isSetupRunning.set(false)
@@ -1248,29 +1286,58 @@ class ProotEnvironment(
         if (aptInitialized()) return
         onProgress(0.92f, "补齐 apt 初始化…")
         runCatching { setupAptSources() }
-        val res = runCommand("apt-get update -qq")
-        if (res.isFailure) {
-            _state.value = State.ERROR
-            onProgress(0f, "apt 初始化失败：${res.exceptionOrNull()?.message ?: "未知错误"}")
-            return
+        // 先试主源；主源在部分地区（尤其国内）超时是常态，失败就换镜像重试一次。
+        // 旧实现只试 ports.ubuntu.com，失败即 ERROR —— 用户重试多少次都过不去，
+        // 而且原因只写进日志，界面看到的是"部署失败"四个字。
+        var last: Throwable? = null
+        for ((idx, mirror) in APT_MIRRORS.withIndex()) {
+            if (idx > 0) {
+                appendEnvLog("主源失败，换镜像重试：${mirror.label}")
+                runCatching { setupAptSources(mirror) }
+            }
+            val res = runCommand("apt-get update -qq")
+            if (res.isSuccess) {
+                markAptInitialized()
+                _items.value = _items.value.map { if (it.id == "apt") it.copy(done = true, phase = "") else it }
+                return
+            }
+            last = res.exceptionOrNull()
         }
-        markAptInitialized()
-        _items.value = _items.value.map { if (it.id == "apt") it.copy(done = true, phase = "") else it }
+        val why = last?.message?.takeIf { it.isNotBlank() } ?: "未知错误"
+        recordSetupFailure(
+            reason = "apt 初始化失败（所有镜像都试过了）：$why",
+            detail = last?.stackTraceToString()?.lineSequence()?.take(6)?.joinToString("\n"),
+        )
+        onProgress(0f, "apt 初始化失败：$why")
     }
 
+    /**
+     * 可用的 apt 源，按顺序尝试。
+     *
+     * `ports.ubuntu.com` 是官方源，但国内访问经常超时；镜像源（清华/阿里）
+     * 在同一台机器上通常几秒就完成 —— 差的是一个自动回退，而不是让用户自己去改。
+     */
+    private data class AptMirror(val label: String, val url: String)
+
+    private val APT_MIRRORS = listOf(
+        AptMirror("官方", "http://ports.ubuntu.com/ubuntu-ports/"),
+        AptMirror("清华", "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports/"),
+        AptMirror("阿里云", "https://mirrors.aliyun.com/ubuntu-ports/"),
+    )
+
     /** Ubuntu 24.04 使用 deb822 源格式（ports.ubuntu.com） */
-    private fun setupAptSources() {
+    private fun setupAptSources(mirror: AptMirror = APT_MIRRORS[0]) {
         val sourceFile = File(rootfsDir, "etc/apt/sources.list.d/ubuntu.sources")
-        if (!sourceFile.exists()) {
-            sourceFile.parentFile?.mkdirs()
-            sourceFile.writeText(
-                "Types: deb\n" +
-                    "URIs: http://ports.ubuntu.com/ubuntu-ports/\n" +
-                    "Suites: noble noble-updates noble-backports\n" +
-                    "Components: main universe\n" +
-                    "Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n"
-            )
-        }
+        sourceFile.parentFile?.mkdirs()
+        // **无条件重写**：旧实现只在文件不存在时写，于是换镜像时不生效 ——
+        // 文件早就存在（上一次用官方源写的），用户永远卡在超时的那个源上。
+        sourceFile.writeText(
+            "Types: deb\n" +
+                "URIs: ${mirror.url}\n" +
+                "Suites: noble noble-updates noble-backports\n" +
+                "Components: main universe\n" +
+                "Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n"
+        )
     }
 
     /** gzip 魔数（0x1f 0x8b）检查：拦截镜像返回的 HTML 错误页 */
