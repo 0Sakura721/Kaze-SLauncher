@@ -223,20 +223,25 @@ class InstanceStore(
         if (!ensureWritable(target)) return
         runCatching {
             val old = File(context.getExternalFilesDir(null), "instances")
-            if (!old.isDirectory) return
-            val oldCanon = runCatching { old.canonicalPath }.getOrElse { old.absolutePath }
-            val newCanon = runCatching { target.canonicalPath }.getOrElse { target.absolutePath }
-            if (oldCanon == newCanon || newCanon.startsWith(oldCanon)) return
-            val dirs = old.listFiles()?.filter { it.isDirectory } ?: return
-            val moved = mutableMapOf<String, String>()
-            dirs.forEach { src ->
-                val dst = File(target, src.name)
-                if (dst.exists()) return@forEach
-                if (src.renameTo(dst)) moved[src.absolutePath] = dst.absolutePath
-            }
-            if (moved.isNotEmpty()) {
-                _instances.value = _instances.value.map { inst ->
-                    moved[inst.dir.absolutePath]?.let { inst.copy(dir = File(it)) } ?: inst
+            // 注意：这里原来写的是 `if (!old.isDirectory) return` —— 那是**非局部返回**，
+            // 会直接跳出 migrateInstancesToSharedRoot（虽然结果等价，但语义容易误读，
+            // 且后续若有人在 return 之后追加代码就会被静默跳过）。改成正常的分支。
+            if (old.isDirectory) {
+                val oldCanon = runCatching { old.canonicalPath }.getOrElse { old.absolutePath }
+                val newCanon = runCatching { target.canonicalPath }.getOrElse { target.absolutePath }
+                if (oldCanon != newCanon && !newCanon.startsWith(oldCanon)) {
+                    val dirs = old.listFiles()?.filter { it.isDirectory } ?: emptyList()
+                    val moved = mutableMapOf<String, String>()
+                    dirs.forEach { src ->
+                        val dst = File(target, src.name)
+                        if (dst.exists()) return@forEach
+                        if (src.renameTo(dst)) moved[src.absolutePath] = dst.absolutePath
+                    }
+                    if (moved.isNotEmpty()) {
+                        _instances.value = _instances.value.map { inst ->
+                            moved[inst.dir.absolutePath]?.let { inst.copy(dir = File(it)) } ?: inst
+                        }
+                    }
                 }
             }
         }

@@ -273,6 +273,36 @@ class DefaultServerManager(
         }
         slot.manualStop = false
         slot.setState(ServerState.Starting)
+
+        // **实例目录不存在是最常见的"点了没反应"之一**。
+        // 典型成因：instances.json 里记的还是上一次安装的路径
+        // （`Android/data/<pkg>/files/instances/xxx`），而更新/清缓存后那个目录没了。
+        // 记录还在、列表里也看得见，但一启动就抛异常 —— 而旧版这条路径没有兜底，
+        // 异常逃出协程后界面毫无反应。
+        //
+        // 这里前置拦下并说清楚"记录指向的目录已不存在"，让用户能重建或改目录，
+        // 而不是等一个看不懂的堆栈。
+        if (!slot.instance.dir.exists()) {
+            slot.log(
+                "> 启动失败：实例目录不存在",
+                LineType.Error,
+            )
+            slot.log(
+                ">   记录里的路径：${slot.instance.dir.absolutePath}",
+                LineType.Error,
+            )
+            slot.log(
+                ">   常见原因：应用被清除数据 / 换过存储位置 / 目录被文件管理器删掉",
+                LineType.Warn,
+            )
+            slot.log(
+                ">   可以试试：在「设置 → 存储」里重新选实例目录，或重新新建一个实例",
+                LineType.Warn,
+            )
+            slot.setState(ServerState.Error)
+            return
+        }
+
         // **启动看门狗**：状态卡在 Starting 是一种"死状态" ——
         // UI 侧 busy=true → 点启动只弹「正在启动，请稍候」什么都不做，
         // 而这个状态没有任何自动退出的路径（协程被取消 / 某个 suspend 永不返回）。
