@@ -101,15 +101,16 @@ class PreflightDialogScreenshotTest {
     )
 
     @Test
-    fun preflight_all_blockers() = capture("preflight_all_blockers") {
-        PreflightDialog(
-            instanceName = "生存服",
-            issues = allIssues,
-            onFix = {},
-            onStartAnyway = {},
-            onDismiss = {},
-        )
-    }
+    fun preflight_all_blockers() {
+        capture("preflight_all_blockers") {
+            PreflightDialog(
+                instanceName = "生存服",
+                issues = allIssues,
+                onFix = {},
+                onStartAnyway = {},
+                onDismiss = {},
+            )
+        }
         // 六条问题都要在，且按钮文案是**具体值**而不是笼统的"更换 Java 版本"
         composeRule.onNodeWithText("服务端核心 jar 不完整").assertIsDisplayed()
         composeRule.onNodeWithText("Java 版本不够").assertIsDisplayed()
@@ -126,6 +127,7 @@ class PreflightDialogScreenshotTest {
         // 两个出口都在
         composeRule.onNodeWithText("取消").assertIsDisplayed()
         composeRule.onNodeWithText("仍然启动").assertIsDisplayed()
+    }
 
     @Test
     fun preflight_all_blockers_dark() = capture("preflight_all_blockers_dark", dark = true) {
@@ -139,50 +141,54 @@ class PreflightDialogScreenshotTest {
     }
 
     @Test
-    fun preflight_single_issue() = capture("preflight_single_issue") {
-        PreflightDialog(
-            instanceName = "整合包服",
-            issues = listOf(
-                Issue(
-                    id = "eula_not_accepted",
-                    severity = Severity.BLOCKER,
-                    title = "还没同意 Minecraft EULA",
-                    detail = "服务端启动后会立刻退出",
-                    fix = Fix.WriteEula,
+    fun preflight_single_issue() {
+        capture("preflight_single_issue") {
+            PreflightDialog(
+                instanceName = "整合包服",
+                issues = listOf(
+                    Issue(
+                        id = "eula_not_accepted",
+                        severity = Severity.BLOCKER,
+                        title = "还没同意 Minecraft EULA",
+                        detail = "服务端启动后会立刻退出",
+                        fix = Fix.WriteEula,
+                    ),
                 ),
-            ),
-            onFix = {},
-            onStartAnyway = {},
-            onDismiss = {},
-        )
-    }
-        // 单条时计数是 1，不是"1 个问题"的复数误判
+                onFix = {},
+                onStartAnyway = {},
+                onDismiss = {},
+            )
+        }
+        // 单条时计数是 1，不该写成"1 个问题"之外的形态
         composeRule.onNodeWithText("启动前发现 1 个问题").assertIsDisplayed()
+    }
 
     /** 没有 fix 的问题（比如磁盘不足）：应只显示说明，不出现空按钮 */
     @Test
-    fun preflight_issue_without_fix() = capture("preflight_no_fix") {
-        PreflightDialog(
-            instanceName = "大世界服",
-            issues = listOf(
-                Issue(
-                    id = "disk_low",
-                    severity = Severity.BLOCKER,
-                    title = "磁盘空间可能不够",
-                    detail = "可用 100 MB，一个世界约需 500 MB",
-                    fix = null,
+    fun preflight_issue_without_fix() {
+        capture("preflight_no_fix") {
+            PreflightDialog(
+                instanceName = "大世界服",
+                issues = listOf(
+                    Issue(
+                        id = "disk_low",
+                        severity = Severity.BLOCKER,
+                        title = "磁盘空间可能不够",
+                        detail = "可用 100 MB，一个世界约需 500 MB",
+                        fix = null,
+                    ),
                 ),
-            ),
-            onFix = {},
-            onStartAnyway = {},
-            onDismiss = {},
-        )
-    }
+                onFix = {},
+                onStartAnyway = {},
+                onDismiss = {},
+            )
+        }
         // 没有 fix 的问题只显示说明，**不该出现任何修复按钮**
         composeRule.onNodeWithText("磁盘空间可能不够").assertIsDisplayed()
         composeRule.onNodeWithText("可用 100 MB，一个世界约需 500 MB").assertIsDisplayed()
         composeRule.onNodeWithText("改成 1024 MB").assertDoesNotExist()
         composeRule.onNodeWithText("同意 EULA").assertDoesNotExist()
+    }
 
     /** Miuix 主题下也渲染一遍：三个 variant 的容器色/描边在 Miuix 分支里是另一套 */
     @Test
