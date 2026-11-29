@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.kaze.newage.core.server.ServerPreflightCheck
@@ -108,6 +110,22 @@ class PreflightDialogScreenshotTest {
             onDismiss = {},
         )
     }
+        // 六条问题都要在，且按钮文案是**具体值**而不是笼统的"更换 Java 版本"
+        composeRule.onNodeWithText("服务端核心 jar 不完整").assertIsDisplayed()
+        composeRule.onNodeWithText("Java 版本不够").assertIsDisplayed()
+        composeRule.onNodeWithText("内存上限太低").assertIsDisplayed()
+        composeRule.onNodeWithText("端口和其它实例冲突").assertIsDisplayed()
+        composeRule.onNodeWithText("还没同意 Minecraft EULA").assertIsDisplayed()
+        composeRule.onNodeWithText("清理损坏的核心").assertIsDisplayed()
+        composeRule.onNodeWithText("改成 Java 17").assertIsDisplayed()
+        composeRule.onNodeWithText("改成 512 MB").assertIsDisplayed()
+        composeRule.onNodeWithText("改用端口 25566").assertIsDisplayed()
+        composeRule.onNodeWithText("同意 EULA").assertIsDisplayed()
+        // 标题计数与实际条数一致
+        composeRule.onNodeWithText("启动前发现 5 个问题").assertIsDisplayed()
+        // 两个出口都在
+        composeRule.onNodeWithText("取消").assertIsDisplayed()
+        composeRule.onNodeWithText("仍然启动").assertIsDisplayed()
 
     @Test
     fun preflight_all_blockers_dark() = capture("preflight_all_blockers_dark", dark = true) {
@@ -138,6 +156,8 @@ class PreflightDialogScreenshotTest {
             onDismiss = {},
         )
     }
+        // 单条时计数是 1，不是"1 个问题"的复数误判
+        composeRule.onNodeWithText("启动前发现 1 个问题").assertIsDisplayed()
 
     /** 没有 fix 的问题（比如磁盘不足）：应只显示说明，不出现空按钮 */
     @Test
@@ -158,6 +178,11 @@ class PreflightDialogScreenshotTest {
             onDismiss = {},
         )
     }
+        // 没有 fix 的问题只显示说明，**不该出现任何修复按钮**
+        composeRule.onNodeWithText("磁盘空间可能不够").assertIsDisplayed()
+        composeRule.onNodeWithText("可用 100 MB，一个世界约需 500 MB").assertIsDisplayed()
+        composeRule.onNodeWithText("改成 1024 MB").assertDoesNotExist()
+        composeRule.onNodeWithText("同意 EULA").assertDoesNotExist()
 
     /** Miuix 主题下也渲染一遍：三个 variant 的容器色/描边在 Miuix 分支里是另一套 */
     @Test
