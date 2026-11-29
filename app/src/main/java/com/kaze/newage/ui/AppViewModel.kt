@@ -504,7 +504,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
         container.appScope.launch {
             // 启动前体检：把**必然失败**的配置拦下来，而不是等 30 秒后发现起不来。
             // 读文件（eula.txt / jar 大小 / 磁盘）是 IO，必须在 IO 线程。
-            if (!skipPreflight) {
+            // 环境还没部署时**不能**做常规体检：核心 jar / eula / 端口这些检查都假定
+            // 环境已就绪，而首次启动本来就要先跑 env.setup（装 proot + Ubuntu + Java）。
+            // 这时拦下来等于拦掉首次启动 —— 用户看到的是"点启动没反应"。
+            val envReady = env.state.value == ProotEnvironment.State.READY
+            if (!skipPreflight && envReady) {
                 val issues = withContext(Dispatchers.IO) { preflightIssues(instance) }
                 if (ServerPreflightCheck.hasBlocker(issues)) {
                     _preflight.value = PreflightState.Blocked(instance.id, instance.name, issues)
@@ -528,7 +532,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
             .mapNotNull { ServerProperties.load(it.dir)["server-port"]?.toIntOrNull() }
             .toSet()
         val diskFree = runCatching { dir.usableSpace }.getOrDefault(0L)
-        val eula = runCatching { EulaHandler.isAccepted(dir) }.getOrNull()
+        // 三态：文件不存在 = null（未知，服务端首启才生成），存在才判 true/false。
+        // 不能直接把 isAccepted 当三态用 —— 它对不存在的文件返回 false，
+        // 会把每个新实例都判成"未接受 EULA"，从而拦掉所有首次启动。
+        val eulaFile = File(dir, "eula.txt")
+        val eula = when {
+            !eulaFile.exists() -> null
+            else -> runCatching { EulaHandler.isAccepted(dir) }.getOrNull()
+        }
         return ServerPreflightCheck.check(
             ServerPreflightCheck.Snapshot(
                 coreType = instance.coreType,
