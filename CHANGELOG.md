@@ -11,6 +11,56 @@
 
 ---
 
+## [0.11.1] - 2026-11-29
+
+修一个真机回归：**点启动没反应**。这是我上一版引入的。
+
+### Fixed
+
+- **启动前体检拦掉了每一次首次启动**
+  真机日志只有一行线索：
+
+  ```
+  W KazeEnv : isReady=false，缺失: rootfs
+  ```
+
+  然后就没有下文 —— `env.setup` 没跑、服务端没起、界面无反应。
+
+  **主因**：`EulaHandler.isAccepted` 对**不存在的** `eula.txt` 返回 `false`。
+  这对「能否启动」的判断是对的，但体检把它当三态用 → **每个新实例**都命中
+  `eula_not_accepted` BLOCKER → `startInstance` 直接 return，部署和启动全都没跑。
+
+  而不存在的 `eula.txt` 语义是「未知」（服务端首启才生成），不是「用户拒绝过」。
+  改为三态：
+
+  | 状态 | 判定 | 后果 |
+  |---|---|---|
+  | 文件不存在 | `null` → WARN | 不拦启动，提供「同意 EULA」按钮提前写 |
+  | 存在且 `eula=false` | BLOCKER | 拦下（服务端必退）|
+  | 存在且 `eula=true` | 不提 | — |
+
+  **次因**：即便 EULA 修好，环境未部署时也不该做常规体检 —— 核心 jar / eula /
+  端口这些检查都假定环境已就绪，而首次启动本来就要先跑 `env.setup`
+  （装 proot + Ubuntu + Java）。改为 `env.state != READY` 时**跳过体检**，
+  直接走原有自动部署流程。
+
+### Notes
+
+- **我为什么会漏掉**：写 `ServerPreflightCheck` 时把 `eulaAccepted: Boolean?`
+  设计成三态、注释也写了「null = 文件不存在或读不到」，但在 `AppViewModel` 里
+  接线时直接塞了 `EulaHandler.isAccepted` 的布尔结果 —— 三态退化成两态，
+  且 `false` 恰好落在 BLOCKER 那一支。
+  单元测试全绿是因为它们直接构造 `Snapshot(eulaAccepted = null)`，
+  **没有覆盖「从真实文件读取」这一层**。这是纯逻辑测试的典型盲区。
+
+- 新增 `PreflightFirstRunRegressionTest`（9 例）锁住两个回归：
+  新实例的完整快照不得有任何 BLOCKER、EULA 三态语义、
+  以及其他阻塞项（jar 缺失 / Java 太低 / 内存过低 / 端口冲突）未被削弱。
+
+- 累计测试：**970 个用例 / 103 个测试文件**。
+
+---
+
 ## [0.11.0] - 2026-11-29
 
 两个新功能，围绕同一个痛点：**服务器起不来，而用户不知道为什么**。
