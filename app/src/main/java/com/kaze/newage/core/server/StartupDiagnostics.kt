@@ -358,8 +358,18 @@ object StartupDiagnostics {
         if (idx < 0) return ""
         val from = (idx - CONTEXT_BEFORE).coerceAtLeast(0)
         val picked = lines.subList(from, idx + 1)
-            .map { cleanLine(it) }
-            .filter { it.isNotEmpty() }
+            .mapIndexed { i, raw ->
+                // 命中行要**围绕特征串**截取，而不是从行首截 ——
+                // 否则一行 36k 的日志里 key 在 30000 字符处，从头截 160 字符
+                // 拿到的是一堆无关内容，证据等于没有。
+                if (i == idx - from) clipAround(raw, key) else cleanLine(raw)
+            }
+            // 上下文行里可能有一行超长的"非日志"内容（某个核心把整本 JSON
+            // 打成一行几万字符）。带进证据会挤掉真正的错误行，所以超长的
+            // 非命中行直接丢掉。
+            .filterIndexed { i, line ->
+                line.isNotEmpty() && (i == idx - from || line.length <= EVIDENCE_LINE_MAX)
+            }
         var text = picked.joinToString("\n")
         if (text.length > EVIDENCE_MAX) text = text.take(EVIDENCE_MAX - 1) + "…"
         return text
@@ -376,5 +386,29 @@ object StartupDiagnostics {
             .trim()
         return if (cleaned.length <= EVIDENCE_LINE_MAX) cleaned
         else cleaned.take(EVIDENCE_LINE_MAX - 1) + "…"
+    }
+
+    /**
+     * 围绕特征串截取一行，而不是从行首截。
+     *
+     * 一行可能有几万字符（有的核心把整个配置/JSON 打成一行），特征串可能在
+     * 很远的地方。从行首 `take(n)` 拿到的全是前缀噪声，证据就失去意义了。
+     */
+    private fun clipAround(raw: String, key: String): String {
+        val cleaned = raw.trim()
+            .replace(Regex("""\u001B\[[;\d]*[A-Za-z]"""), "")
+            .replace(Regex("""^\[\d{2}:\d{2}:\d{2}]\s*"""), "")
+            .replace(Regex("""^\[[^\]]*/[A-Z]+]:\s*"""), "")
+            .trim()
+        if (cleaned.length <= EVIDENCE_LINE_MAX) return cleaned
+        val at = cleaned.lowercase().indexOf(key)
+        if (at < 0) return cleaned.take(EVIDENCE_LINE_MAX - 1) + "…"
+        // 往前留一点上下文，但要保证特征串本身完整落在窗口内
+        val lead = 40
+        val start = (at - lead).coerceAtLeast(0)
+        val end = (start + EVIDENCE_LINE_MAX - 1).coerceAtMost(cleaned.length)
+        val body = cleaned.substring(start, end)
+        return (if (start > 0) "…" else "") + body.trim() +
+            (if (end < cleaned.length) "…" else "")
     }
 }

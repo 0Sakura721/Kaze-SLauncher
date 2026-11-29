@@ -221,8 +221,11 @@ class StartupDiagnosticsScanTest {
 
     @Test
     fun `suggestMemory 的下限与上限`() {
-        assertEquals(1024, StartupDiagnostics.suggestMemory(0))
-        assertEquals(1024, StartupDiagnostics.suggestMemory(-5))
+        // 传 0 / 负数按 1024 起算，再乘 1.5 → 1536（不是 1024：
+        // 那会让建议值等于当前值，等于没建议）
+        assertEquals(1536, StartupDiagnostics.suggestMemory(0))
+        assertEquals(1536, StartupDiagnostics.suggestMemory(-5))
+        // 512 的 1.5 倍是 768，被下限压到 1024
         assertEquals(1024, StartupDiagnostics.suggestMemory(512))
         assertEquals(1536, StartupDiagnostics.suggestMemory(1024))
         assertEquals(3072, StartupDiagnostics.suggestMemory(2048))
