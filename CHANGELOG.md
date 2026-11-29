@@ -11,6 +11,75 @@
 
 ---
 
+## [0.11.4] - 2026-11-29
+
+**找到「点启动没任何作用」的真正根因**：应用有两套 UI，我前几轮一直在修
+用户根本不在的那一套。
+
+### 根因
+
+`AndroidManifest.xml` 里 LAUNCHER 挂在 `ShellActivity` 上：
+
+```xml
+<!-- 原 Compose 界面：不再挂 LAUNCHER，保留可被显式启动（对照/回退用） -->
+<activity android:name=".MainActivity" ... />
+```
+
+`ShellActivity` 用的是 `shell/HomeScreen.kt`。而 `PreflightDialog`
+**只在 `ui/AppRoot.kt` 里渲染** —— `shell/` 目录下没有任何一处引用它。
+
+于是：
+
+```
+点「启动服务端」
+  → vm.startInstance()
+  → 体检发现 BLOCKER
+  → enqueueBlocked(...) + return     ← 启动被挂起
+  → 弹窗本该出现，但 shell 体系不渲染它
+  → 用户：什么都没发生
+```
+
+### Fixed
+
+- **shell 体系接入体检**：`ShellHost` 订阅 `vm.preflight` 并新增
+  `onPreflightBlocked` 回调；`ShellActivity.showPreflightSheet` 列出阻塞项、
+  给一键修复（文案带具体目标值）与「仍然启动」出口。
+
+- **忙状态不再只是弹个 toast**
+  `shell/HomeScreen.toggleFocused` 原来在 `Starting` / `FirstRun` /
+  `AcceptingEula` 下只 toast 一句「正在…，请稍候」然后什么都不做。
+  现在改为打开控制台（那里有中止手段）并说明正在做什么。
+
+- **状态永久卡在 `Starting`**
+  这是「点了没反应」最难受的一种：连错误都没有。
+
+  | 触发 | 旧行为 | 现在 |
+  |---|---|---|
+  | 启动协程被取消 | `throw e`，状态留在 `Starting` | 记录「启动被中断」并复位 |
+  | 启动抛异常 | 落到 `Error` ✓ | 同左，另加控制台可见 |
+  | 某个 suspend 永不返回 | **永远停在 `Starting`** | 15 分钟看门狗复位 |
+
+  `Starting` 是 UI 眼里的忙状态：`isBusy()` 为真 → 点启动只提示，而应用内
+  **没有任何复位入口**，这个实例从此起不来（状态是内存态，只能重启应用）。
+
+### Notes
+
+- 前三个版本（v0.11.1 / v0.11.2 / v0.11.3）修的体检三态、IO 保护、
+  `launch` 兜底都是**正确的**，但它们都在 Compose 那条路径上 ——
+  用户实际点击的按钮走的是 shell 那条。这也是为什么 v0.11.3 的
+  APK 核验通过（代码确实在包里）却依然没效果。
+- 教训：**先确认用户在哪条代码路径上**，再动手修。仅凭"按钮文案能找到"
+  就假定路径，代价是三轮返工。
+
+### Tests
+
+新增 `ShellPreflightVisibilityTest`（8 例）：`isBusy()` 语义、
+`ShellHost` 必须有体检回调入口、忙状态必须有出路、看门狗超时下限。
+
+**累计 1078 个用例 / 110 个测试文件。**
+
+---
+
 ## [0.11.3] - 2026-11-29
 
 修「点启动没反应」的**第三层**根因，并修掉一个更严重的流程问题：
