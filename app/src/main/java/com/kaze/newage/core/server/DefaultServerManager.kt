@@ -1010,7 +1010,7 @@ class DefaultServerManager(
             if (s != ServerState.Starting && s != ServerState.FirstRun) return@launch
             if (slot.process?.isAlive == true) return@launch   // 真在跑，不打扰
             slot.log(
-                "> 启动超时（${START_WATCHDOG_MS / 60_000} 分钟仍停在「${s.toLabel()}」且没有进程），已复位为失败",
+                "> 启动超时（${START_WATCHDOG_MS / 60_000} 分钟仍停在「${s.name}」且没有进程），已复位为失败",
                 LineType.Error,
             )
             slot.log(">   可以再点一次「启动服务端」重试；若反复超时请把上面的日志发出来", LineType.Warn)

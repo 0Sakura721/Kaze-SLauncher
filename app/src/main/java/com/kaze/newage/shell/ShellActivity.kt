@@ -209,6 +209,33 @@ class ShellActivity : ComponentActivity() {
             com.kaze.newage.core.server.ServerPreflightCheck.Fix.RedownloadCore -> t("清理损坏的核心")
         }
 
+    /**
+     * 新建实例向导。
+     *
+     * 首页与服务端页都要能打开它，但向导是 private 的弹层实现 —— 所以由
+     * Activity 提供一个统一入口，两边都走这里，避免两处各建一份导致行为分叉。
+     */
+    private fun showCreateSheet() {
+        if (!vm.env.isReady) {
+            val sheet = Sheet(this, t("先部署环境"), t("服务端跑在 proot 提供的 Linux 里"), scrollable = false)
+            sheet.add(
+                txt(
+                    t("第一次使用需要下载 Linux 运行时（约 60–200 MB，视架构与网络）。") +
+                        t("中途退出会保留断点，下次接着下。"),
+                    Type.body, ShellTheme.current.ink2,
+                ).apply { setLineSpacing(dp(3f).toFloat(), 1f) },
+            )
+            sheet.buttons(t("开始部署"), {
+                sheet.dismiss()
+                host.toast(t("开始部署环境…"))
+                host.setupEnvironment { host.toast(t("环境就绪，可以新建实例了")) }
+            }, secondaryLabel = t("稍后"), onSecondary = { sheet.dismiss() })
+            sheet.show()
+            return
+        }
+        CreateWizard(this, host).show()
+    }
+
     private fun isSystemDark(): Boolean =
         (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
