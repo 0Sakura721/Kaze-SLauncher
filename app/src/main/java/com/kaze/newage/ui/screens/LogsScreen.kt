@@ -128,20 +128,33 @@ fun LogsScreen(
                 // 导出失败必须**说出来**：旧实现把整段包在 runCatching 里、什么都不报，
                 // 用户点了「导出全部」看到的是"毫无反应"，只能反复点。
                 val err = runCatching {
-                    val text = buildString {
-                        appendLine(t("KAZE SLauncher 日志导出"))
-                        appendLine(t("实例：%s", instance.name))
-                        appendLine(t("目录：%s", instance.dir.absolutePath))
-                        appendLine("导出时间：${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
-                        exportable.forEach { f ->
-                            appendLine()
-                            appendLine("══════════ ${f.name} · ${fileMeta(f)} ══════════")
-                            appendLine(readTail(f))
-                        }
-                    }
+                    // **流式写入**，不先拼成一个巨型 String。
+                    // 旧实现用 buildString 把「崩溃报告 × N + 运行日志 + 服务器日志」
+                    // 全塞进内存（每份 tail 最多 300KB），日志多的用户点导出会直接
+                    // OOM —— 而 OOM 发生在 runCatching 里，界面只显示"导出失败"，
+                    // 用户完全不知道是内存问题，只会反复重试。
                     val out = context.contentResolver.openOutputStream(target)
                         ?: error(t("无法写入所选位置"))
-                    out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                    out.use { os ->
+                        val w = java.io.BufferedWriter(
+                            java.io.OutputStreamWriter(os, Charsets.UTF_8), 8 * 1024,
+                        )
+                        w.apply {
+                            appendLine(t("KAZE SLauncher 日志导出"))
+                            appendLine(t("实例：%s", instance.name))
+                            appendLine(t("目录：%s", instance.dir.absolutePath))
+                            appendLine("导出时间：${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
+                        }
+                        exportable.forEach { f ->
+                            w.apply {
+                                appendLine()
+                                appendLine("══════════ ${f.name} · ${fileMeta(f)} ══════════")
+                                appendLine(readTail(f))
+                                flush()   // 每份文件写完就落盘，内存里只留一份
+                            }
+                        }
+                        w.flush()
+                    }
                 }.exceptionOrNull()
                 if (err != null) {
                     withContext(Dispatchers.Main) {
@@ -483,25 +496,24 @@ private fun crashReason(file: File): String = runCatching {
 }.getOrDefault("")
 
 /** 读取文件末尾（最多 300KB），避免大日志撑爆内存 */
-private fun readTail(file: File, maxBytes: Int = 300 * 1024): String {
-    if (!file.exists()) return t("（文件不存在）")
-    val len = file.length()
-    val skip = if (len > maxBytes) len - maxBytes else 0L
-    return file.inputStream().use { ins ->
-        // `skip()` 允许只跳过一部分并返回实际跳过的字节数（socket / 部分 FUSE 实现就会这样），
-        // 旧实现丢掉返回值只跳一次 —— 跳不够就会把远超 maxBytes 的内容整段读进内存，
-        // 而且"截断"标记还照着 skip > 0 打，看起来一切正常。这里循环补跳。
-        var remaining = skip
-        while (remaining > 0) {
-            val n = ins.skip(remaining)
-            if (n <= 0) break
-            remaining -= n
+/**
+ * 读日志文件末尾一段（[LogTailReader] 的薄包装）。
+ *
+ * 逻辑已抽到 `core/log/LogTailReader` —— 那里能被单测覆盖，
+ * 而且修掉了两个坑（`skip()` 只跳一次 / 截断劈开 UTF-8 字符）。
+ */
+private fun readTail(file: File, maxBytes: Int = com.kaze.newage.core.log.LogTailReader.DEFAULT_MAX_BYTES): String =
+    if (!file.exists()) t(com.kaze.newage.core.log.LogTailReader.MISSING)
+    else {
+        val raw = com.kaze.newage.core.log.LogTailReader.read(file, maxBytes)
+        // 截断前缀是中文的固定串，需要过一遍 i18n
+        if (raw.startsWith(com.kaze.newage.core.log.LogTailReader.TRUNCATED_PREFIX)) {
+            t(com.kaze.newage.core.log.LogTailReader.TRUNCATED_PREFIX) +
+                raw.removePrefix(com.kaze.newage.core.log.LogTailReader.TRUNCATED_PREFIX)
+        } else {
+            raw
         }
-        val bytes = ins.readBytes()
-        val text = String(bytes, Charsets.UTF_8)
-        if (skip > 0) t("…（已截断，仅显示末尾）\\n%s", text) else text
     }
-}
 
 /** 导出文件名里可用的实例名：SAF 的 displayName 带路径分隔符时写入会失败 */
 private fun safeFileName(raw: String): String =

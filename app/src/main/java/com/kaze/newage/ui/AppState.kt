@@ -25,13 +25,28 @@ sealed interface PreflightState {
     /**
      * 有阻塞问题，启动被挂起。
      *
-     * 保留 [instance] 是因为修复后要直接重试启动 —— 不能让用户再点一次。
+     * 保留 [instanceId] 是因为修复后要直接重试启动 —— 不能让用户再点一次。
+     *
+     * [pending] 是**排队等着的其它实例**。旧实现只有一个 `Blocked`，于是
+     * 「实例 A 被拦 → 用户切到首页启动实例 B → B 也被拦」时 A 的弹窗被覆盖，
+     * A 的启动请求静静消失：既不启动，也不会再提示。用户在 A 上点启动、
+     * 什么都没发生时完全不知道为什么。
+     *
+     * 现在按队列排：当前展示队首，关掉/修好一个后自动弹下一个。
      */
     data class Blocked(
         val instanceId: String,
         val instanceName: String,
         val issues: List<com.kaze.newage.core.server.ServerPreflightCheck.Issue>,
+        val pending: List<PendingPreflight> = emptyList(),
     ) : PreflightState
+
+    /** 排队中的一条（只存展示需要的，issues 现算） */
+    data class PendingPreflight(
+        val instanceId: String,
+        val instanceName: String,
+        val issues: List<com.kaze.newage.core.server.ServerPreflightCheck.Issue>,
+    )
 }
 
 /** 服务端下载状态 */
