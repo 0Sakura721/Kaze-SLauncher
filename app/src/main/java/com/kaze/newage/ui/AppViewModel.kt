@@ -32,6 +32,8 @@ import com.kaze.newage.core.console.ConsoleParser
 import com.kaze.newage.core.download.CoreBuild
 import com.kaze.newage.core.download.CoreSources
 import com.kaze.newage.core.env.ProotEnvironment
+import com.kaze.newage.core.server.EulaHandler
+import com.kaze.newage.core.server.ServerPreflightCheck
 import com.kaze.newage.core.server.CoreUpdate
 import com.kaze.newage.core.server.ServerProperties
 import com.kaze.newage.core.server.ModpackImporter
@@ -479,12 +481,105 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
         _currentInstanceId.value = instance.id
     }
 
-    fun startInstance(instance: ServerInstance) {
+    // ── 启动前体检 ──
+
+    private val _preflight = kotlinx.coroutines.flow.MutableStateFlow<PreflightState>(PreflightState.Idle)
+    val preflight: kotlinx.coroutines.flow.StateFlow<PreflightState> = _preflight
+
+    /** 关掉体检弹窗（用户选择"仍然启动"或自己处理） */
+    fun dismissPreflight() {
+        _preflight.value = PreflightState.Idle
+    }
+
+    /** 用户确认后无视阻塞项直接启动 */
+    fun startInstanceAnyway(instance: ServerInstance) {
+        _preflight.value = PreflightState.Idle
+        startInstance(instance, skipPreflight = true)
+    }
+
+    fun startInstance(instance: ServerInstance, skipPreflight: Boolean = false) {
         _currentInstanceId.value = instance.id
         // 电池优化白名单：首次启动服务端时自动弹系统请求（防止后台被杀）；拒绝可去设置页重试
         requestBatteryWhitelistOnce()
         container.appScope.launch {
+            // 启动前体检：把**必然失败**的配置拦下来，而不是等 30 秒后发现起不来。
+            // 读文件（eula.txt / jar 大小 / 磁盘）是 IO，必须在 IO 线程。
+            if (!skipPreflight) {
+                val issues = withContext(Dispatchers.IO) { preflightIssues(instance) }
+                if (ServerPreflightCheck.hasBlocker(issues)) {
+                    _preflight.value = PreflightState.Blocked(instance.id, instance.name, issues)
+                    return@launch
+                }
+            }
             serverManager.start(instance)
+        }
+    }
+
+    /**
+     * 构造体检快照并执行检查。**只在 IO 线程调用**（有文件读）。
+     */
+    private fun preflightIssues(instance: ServerInstance): List<ServerPreflightCheck.Issue> {
+        val dir = instance.dir
+        val coreJar = runCatching {
+            dir.listFiles()?.firstOrNull { it.isFile && it.name.endsWith(".jar") }
+        }.getOrNull()
+        val others = instanceStore.instances.value
+            .filter { it.id != instance.id }
+            .mapNotNull { ServerProperties.load(it.dir)["server-port"]?.toIntOrNull() }
+            .toSet()
+        val diskFree = runCatching { dir.usableSpace }.getOrDefault(0L)
+        val eula = runCatching { EulaHandler.isAccepted(dir) }.getOrNull()
+        return ServerPreflightCheck.check(
+            ServerPreflightCheck.Snapshot(
+                coreType = instance.coreType,
+                mcVersion = instance.mcVersion,
+                javaMajor = instance.javaMajor,
+                memoryMb = instance.memoryMb,
+                port = ServerProperties.load(dir)["server-port"]?.toIntOrNull() ?: 25565,
+                otherPorts = others,
+                eulaAccepted = eula,
+                coreJarExists = coreJar != null,
+                coreJarBytes = coreJar?.length() ?: 0L,
+                freeDiskBytes = diskFree,
+            ),
+        )
+    }
+
+    /**
+     * 执行体检给出的修复，然后**自动重试启动**。
+     *
+     * 每个 Fix 都是"改一个配置"，改完立刻再走一遍 [startInstance]；
+     * 如果还有别的阻塞项，会再弹一次（用户能看到剩余问题，而不是"修了一个又冒出另一个"）。
+     */
+    fun applyPreflightFix(instance: ServerInstance, fix: ServerPreflightCheck.Fix) {
+        container.appScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    when (fix) {
+                        is ServerPreflightCheck.Fix.SetJava ->
+                            instanceStore.setJavaMajor(instance.id, fix.major)
+                        is ServerPreflightCheck.Fix.SetMemory ->
+                            instanceStore.setMemory(instance.id, fix.mb)
+                        is ServerPreflightCheck.Fix.SetPort -> {
+                            val props = ServerProperties.load(instance.dir)
+                            ServerProperties.save(instance.dir, props + ("server-port" to fix.port.toString()))
+                        }
+                        ServerPreflightCheck.Fix.WriteEula ->
+                            EulaHandler.accept(instance.dir)
+                        ServerPreflightCheck.Fix.RedownloadCore -> {
+                            // 重新下载是完整流程（选版本/下载/校验），这里只清掉坏 jar，
+                            // 让用户回到「核心更新」卡片重新下 —— 不在体检里塞整条下载链。
+                            instance.dir.listFiles()
+                                ?.filter { it.isFile && it.name.endsWith(".jar") && it.length() < 64L * 1024L }
+                                ?.forEach { it.delete() }
+                        }
+                    }
+                }
+            }
+            _preflight.value = PreflightState.Idle
+            // 重新读一次实例（配置刚改过）：setMemory/setJavaMajor 会写回 store
+            val fresh = instanceStore.get(instance.id) ?: instance
+            startInstance(fresh, skipPreflight = false)
         }
     }
 
