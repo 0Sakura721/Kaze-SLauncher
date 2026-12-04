@@ -93,13 +93,32 @@ class ConsoleBurstFoldTest {
     @Test
     fun `行首时间戳不影响家族判定`() {
         val s = stream()
+        // 时间戳必须是**两位**秒（TIMESTAMP_PREFIX 是 \d{2}）：
+        // 早先写成 "[12:00:0$i]"，i=0 时只有一位，前缀剥不掉，
+        // 于是 FLOOD_VERBS 的 ^ 锚定匹配失败 —— 那是测试数据的错，不是实现的错。
         repeat(CONSOLE_BURST_LIMIT + 3) { i ->
-            // 带时间戳与不带时间戳应归为同一家族
-            feed(s, "[12:00:0$i] Downloading lib$i")
+            feed(s, "[12:00:%02d] Downloading lib$i".format(i))
         }
         assertTrue(
             "时间戳应被剥掉后再判家族",
             s.snapshot().last().text.contains("同类输出已折叠"),
+        )
+    }
+
+    @Test
+    fun `只有一位数秒的时间戳不会被剥掉`() {
+        // TIMESTAMP_PREFIX 的第二三段是 \d{2}（分、秒必须两位），
+        // 只有秒写一位时剥不掉 —— 这是**有意的**：Minecraft 与多数核心的日志
+        // 都是补零格式，放宽到 \d{1,2} 会把 "1:23:45" 这类正常内容也当时间戳切掉。
+        // 这条测试把这个边界固定下来，免得日后有人顺手把 {2} 改成 {1,2}。
+        val s = stream()
+        repeat(CONSOLE_BURST_LIMIT + 3) { i ->
+            feed(s, "[1:2:$i] Downloading lib$i")
+        }
+        // 剥不掉时间戳 → FLOOD_VERBS 的 ^ 锚定失败 → 不成家族 → 不折叠
+        assertTrue(
+            "一位数秒不算时间戳，这些行应原样保留（不该被折叠）",
+            s.snapshot().none { it.text.contains("同类输出已折叠") },
         )
     }
 
