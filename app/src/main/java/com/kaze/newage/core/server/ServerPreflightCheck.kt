@@ -325,6 +325,23 @@ object ServerPreflightCheck {
     private const val MIN_DISK_BYTES = 50L * 1024 * 1024
 
     /**
+     * 判断一个 `BindException` 的文案是否真的是"地址已被使用"。
+     *
+     * 不靠完整匹配：不同 Android 版本的文案不同
+     * （`Address already in use` / `bind failed: EADDRINUSE`），只认关键片段。
+     * 拿不到文案时按**是**处理 —— `BindException` 在 Android 上绝大多数就是地址冲突。
+     *
+     * 为什么需要区分：`bind()` 失败也可能是权限（端口 <1024、SELinux 策略）
+     * 或句柄耗尽。那些情况判成"端口被占用"会让用户照着改端口，
+     * 改完还是同样的错 —— 比不报还糟。
+     */
+    fun isAddressInUse(message: String?): Boolean {
+        if (message == null) return true
+        val lower = message.lowercase()
+        return "already in use" in lower || "eaddrinuse" in lower
+    }
+
+    /**
      * 判断文件头是否是 ZIP（jar 的本质）。
      *
      * 只接受两种合法头：

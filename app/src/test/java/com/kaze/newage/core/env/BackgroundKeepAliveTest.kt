@@ -248,6 +248,39 @@ class BackgroundKeepAliveTest {
         assertTrue(BackgroundKeepAlive.allRequiredSatisfied(checks))
     }
 
+
+    // ── confirmed 语义（v0.11.7）──
+
+    @Test
+    fun `未满足但用户已确认的项不再打扰`() {
+        val pending = BackgroundKeepAlive.pending(
+            listOf(chk("battery", false)),
+            confirmed = setOf("battery"),
+        )
+        assertTrue("确认过就不该再弹", pending.isEmpty())
+    }
+
+    @Test
+    fun `未满足且未确认的项仍然要提示`() {
+        val pending = BackgroundKeepAlive.pending(listOf(chk("battery", false)))
+        assertEquals(1, pending.size)
+    }
+
+    @Test
+    fun `已满足的项即使没确认也不提示`() {
+        val pending = BackgroundKeepAlive.pending(listOf(chk("battery", true)))
+        assertTrue(pending.isEmpty())
+    }
+
+    @Test
+    fun `allRequiredSatisfied 不受 confirmed 影响`() {
+        val checks = listOf(chk("battery", false))
+        assertFalse(
+            "没满足就是没满足，不能因为用户点了「我知道了」就变成满足",
+            BackgroundKeepAlive.allRequiredSatisfied(checks),
+        )
+    }
+
     @Test
     fun `空清单视为全部完成`() {
         assertTrue(BackgroundKeepAlive.allRequiredSatisfied(emptyList()))

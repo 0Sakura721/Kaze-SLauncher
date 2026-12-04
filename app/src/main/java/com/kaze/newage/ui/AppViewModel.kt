@@ -490,15 +490,44 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
     fun dismissPreflight() = dismissPreflightAndAdvance()
 
     /**
-     * 正在执行修复的标记。
+     * 正在执行修复的实例 id 集合。
      *
-     * 修复动作会写配置并**重新启动**，整个过程要几百毫秒到几秒。用户看不到反馈时
-     * 会连点按钮 —— 旧实现每点一次都走一遍 `applyPreflightFix`：重复写 `eula=true`、
-     * 重复提交两次 `startInstance`，于是第二次启动被 `guardActiveStates` 挡掉并
-     * 往日志里写一行"已处于启动中，忽略重复启动"，看起来像"点了没反应"。
+     * ## 为什么不是单个 Boolean
+     * 修复会写配置并**重新启动**该实例，整个过程几百毫秒到几秒。用户看不到反馈时
+     * 会连点 —— 需要闸门。但闸门必须**按实例**：
+     *
+     * 1. 连点同一实例：丢弃（本意）；
+     * 2. 修 A 期间去修 B：**必须放行**。两个实例互不相干，旧实现用一个全局
+     *    Boolean，于是 B 的点击被静默丢弃，用户看到"点了没反应"且无任何提示。
+     *
+     * 用 ConcurrentHashMap 而不是 MutableSet：`putIfAbsent` 是原子的，
+     * 而"先 contains 再 add"会有竞态（两次快速点击都能通过检查）。
      */
-    private val _fixing = kotlinx.coroutines.flow.MutableStateFlow(false)
-    val fixing: kotlinx.coroutines.flow.StateFlow<Boolean> = _fixing
+    private val fixingIds = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    private val _fixingCount = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** 是否有任意实例正在修复（弹窗据此禁用按钮，避免连点） */
+    val fixing: kotlinx.coroutines.flow.StateFlow<Boolean> = _fixingCount
+        .map { it > 0 }
+        .stateIn(
+            container.appScope,
+            kotlinx.coroutines.flow.SharingStarted.Eagerly,
+            false,
+        )
+
+    /** 占位成功返回 true；同一实例已在修复中返回 false */
+    private fun beginFix(instanceId: String): Boolean =
+        if (fixingIds.putIfAbsent(instanceId, true) != null) false
+        else {
+            _fixingCount.value = fixingIds.size
+            true
+        }
+
+    private fun endFix(instanceId: String) {
+        fixingIds.remove(instanceId)
+        _fixingCount.value = fixingIds.size
+    }
 
     /** 用户确认后无视阻塞项直接启动；同时把它从体检队列里摘掉 */
     fun startInstanceAnyway(instance: ServerInstance) {
@@ -700,9 +729,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
      *
      * 用"尝试绑定"判断，而不是读 `/proc/net/tcp`：后者在非 root 设备上
      * 读不到别的 UID 的连接，而且 Android 10+ 对 `/proc/net` 有限制。
-     * 绑定失败即视为被占用 —— 这正是服务端启动时会遇到的同一条件。
      *
      * 注意检测后要立刻关掉，否则自己反而占住了这个端口。
+     *
+     * ## 为什么不能"IOException 一律算被占用"
+     * `bind()` 失败的原因不止一种：
+     *
+     * | 异常 | 真实原因 | 判成"被占用"的后果 |
+     * |---|---|---|
+     * | `BindException: Address already in use` | 端口被占 | 正确 |
+     * | `BindException: Permission denied` | 端口 <1024 或受 SELinux 限制 | 用户改端口也修不好，白折腾 |
+     * | `SocketException: Too many open files` | 句柄耗尽 | 同上 |
+     * | `SecurityException` | 没权限建 socket | 已单独兜住 |
+     *
+     * 旧实现对任何 `IOException` 都返回 true，于是"权限/句柄"这类问题也会
+     * 被报成「端口已被占用」，用户照着改端口，改完还是同样的错。
+     *
+     * 现在只认**明确表示地址冲突**的异常；其它一律按"未占用"处理 ——
+     * 体检宁可漏报（服务端自己会报真错误），也不能误报把用户引到错方向。
      */
     private fun isPortBusy(port: Int): Boolean = try {
         java.net.ServerSocket().use { s ->
@@ -710,12 +754,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
             s.bind(java.net.InetSocketAddress("0.0.0.0", port), 1)
             false // 能绑上 = 没被占
         }
-    } catch (e: java.io.IOException) {
-        true
+    } catch (e: java.net.BindException) {
+        // 只有"地址已被使用"才说明端口真被占着
+        ServerPreflightCheck.isAddressInUse(e.message)
     } catch (e: SecurityException) {
         // 没权限探测时按"未占用"处理：不能因为探测失败就拦住启动
         false
+    } catch (e: java.io.IOException) {
+        // 句柄耗尽 / 网络栈异常等：与端口占用无关，同样不该误报
+        false
     }
+
+    /**
+     * 判断一个 [java.net.BindException] 是否真的是"地址已被使用"。
+     *
+     * 见 [ServerPreflightCheck.isAddressInUse] —— 逻辑放在核心层，便于单测。
+     */
+    private fun isAddressInUse(e: java.net.BindException): Boolean =
+        ServerPreflightCheck.isAddressInUse(e.message)
 
     /**
      * 执行体检给出的修复，然后**自动重试启动**。
@@ -724,8 +780,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
      * 如果还有别的阻塞项，会再弹一次（用户能看到剩余问题，而不是"修了一个又冒出另一个"）。
      */
     fun applyPreflightFix(instance: ServerInstance, fix: ServerPreflightCheck.Fix) {
-        // 幂等闸门：修复期间重复点击直接丢弃（见 [_fixing] 的说明）
-        if (!_fixing.compareAndSet(expect = false, update = true)) return
+        // 幂等闸门：**同一实例**的重复点击直接丢弃；不同实例可并行。
+        // 旧的全局 Boolean 会让"修 A 期间点 B"被静默吞掉 —— 而两个实例本来互不相干，
+        // 用户看到的是"点了 B 的修复按钮没反应"，且没有任何提示。
+        // 用 ConcurrentHashMap 的 putIfAbsent 做原子占位，修复结束后移除。
+        if (!beginFix(instance.id)) return
         container.appScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -756,7 +815,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
                 val fresh = instanceStore.get(instance.id) ?: instance
                 startInstance(fresh, skipPreflight = false)
             } finally {
-                _fixing.value = false
+                endFix(instance.id)
             }
         }
     }

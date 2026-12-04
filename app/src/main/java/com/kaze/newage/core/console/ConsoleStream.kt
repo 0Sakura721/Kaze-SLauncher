@@ -108,6 +108,38 @@ private val FLOOD_VERBS = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+/**
+ * 行首时间戳（`[12:00:00] ` / `12:00:00 `）。
+ *
+ * **必须预编译成常量**：`familyKey` 是逐行调用的热路径 ——
+ * 服务端运行时每秒几十上百行，而 `Regex(...)` 每次都会**重新编译**模式串。
+ * 旧写法在 `familyKey` 里内联 `Regex("^\\[?\\d{1,2}:\\d{2}:\\d{2}]?\\s*")`，
+ * 等于每行编译一次正则，纯属白烧 CPU（控制台滚动会因此掉帧）。
+ */
+private val TIMESTAMP_PREFIX = Regex("""^\[?\d{1,2}:\d{2}:\d{2}]?\s*""")
+
+/**
+ * "3/128" 这种进度计数。
+ *
+ * 同样必须预编译：`isFloodProne` 逐行调用。
+ */
+private val COUNT_RATIO = Regex("""\b\d+\s*/\s*\d+\b""")
+
+/**
+ * 进度型行（以 `%` 结尾）的家族标签。
+ *
+ * 这些行**不含文件操作动词**，靠 `FLOOD_VERBS` 取不到家族名 ——
+ * 但它们是"成千上万行"的主力（`Preparing spawn area: 47%`）。
+ * 用一个固定标签把它们归到一组，连续出现时才能折叠。
+ */
+private const val PROGRESS_FAMILY = "__progress__"
+
+/** `3/128` 计数型行的家族标签。同上，这类行也可能没有动词。 */
+private const val COUNT_FAMILY = "__count__"
+
+/** 兜底：命中了刷屏判定但既不是进度也不是计数（理论上不可达） */
+private const val FLOOD_FAMILY_FALLBACK = "__flood__"
+
 class ConsoleStream(
     private val maxLines: Int = CONSOLE_MAX_LINES,
 ) {
@@ -194,17 +226,32 @@ class ConsoleStream(
         if (t.isEmpty()) return ""
         if (!isFloodProne(t)) return ""
         // 家族 = 归一化后的**动词**（去掉时间戳与数字）
-        val stripped = t.replace(Regex("^\\[?\\d{1,2}:\\d{2}:\\d{2}]?\\s*"), "")
-        val verb = FLOOD_VERBS.find(stripped)?.value?.lowercase() ?: return ""
-        return verb
+        val stripped = t.replace(TIMESTAMP_PREFIX, "")
+        val verb = FLOOD_VERBS.find(stripped)?.value?.lowercase()
+        if (verb != null) return verb
+
+        // **没有动词关键字也必须给一个家族**。
+        // `isFloodProne` 有三种命中途径：进度百分比、`3/128` 计数、文件操作动词。
+        // 旧实现只取动词，于是前两种命中时 verb 为 null → 返回空串 →
+        // **空串永远不折叠**（见函数头注释）→ 进度条行和计数行根本没被折叠过。
+        //
+        // 表现：`Preparing spawn area: 47%` 这类行会一行不落地刷满控制台，
+        // 而它们恰恰是"成千上万行"的主力。用固定标签当家族即可 ——
+        // 同一段连续进度会被归到一起。
+        return when {
+            t.endsWith("%") -> PROGRESS_FAMILY
+            COUNT_RATIO.containsMatchIn(t) -> COUNT_FAMILY
+            else -> FLOOD_FAMILY_FALLBACK
+        }
     }
 
     /** 这一行像不像"成千上万行"的那种输出（文件操作 / 进度） */
     private fun isFloodProne(t: String): Boolean {
         // 进度形式：以 % 结尾，或 "3/128" 这种计数
         if (t.endsWith("%")) return true
-        if (Regex("\\b\\d+\\s*/\\s*\\d+\\b").containsMatchIn(t)) return true
-        val stripped = t.replace(Regex("^\\[?\\d{1,2}:\\d{2}:\\d{2}]?\\s*"), "")
+        // 两个正则都是预编译常量：这个函数逐行调用，内联 Regex(...) 等于每行编译一次
+        if (COUNT_RATIO.containsMatchIn(t)) return true
+        val stripped = t.replace(TIMESTAMP_PREFIX, "")
         return FLOOD_VERBS.containsMatchIn(stripped)
     }
 

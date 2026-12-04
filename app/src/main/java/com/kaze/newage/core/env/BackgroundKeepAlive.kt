@@ -199,14 +199,27 @@ object BackgroundKeepAlive {
     /**
      * 还没搞定的项。
      *
-     * @param confirmed 用户手动确认过的 id 集合（厂商项无法自动判断，只能靠用户确认）
+     * @param confirmed 用户手动确认过的 id 集合
+     *
+     * ## 为什么 `satisfied == false` 也要看 [confirmed]
+     * 旧实现只对 `null` 项看确认记录，`false` 项**永远算待办**。于是：
+     *
+     * - 用户看到提示，点「我已知晓，继续部署」；
+     * - 下次再新建实例，**同一个提示又弹出来**（因为电池优化还是没开）；
+     * - 点了几次之后，用户会直接忽略整个提示 —— 包括真正该看的新项。
+     *
+     * 电池优化这类项确实"没满足"，但用户可能是故意不处理（比如担心耗电）。
+     * 提示的职责是**告知一次**，不是强迫用户改设置。所以确认过就不再打扰。
+     *
+     * 注意：`allRequiredSatisfied` **不**受 confirmed 影响 —— 那个函数回答的是
+     * "客观上是否已满足"，与"用户是否已知晓"是两件事。
      */
     fun pending(checks: List<Check>, confirmed: Set<String> = emptySet()): List<Check> =
         checks.filter { c ->
             when (c.satisfied) {
-                true -> false
-                false -> true
-                null -> c.id !in confirmed   // 不可判断：用户没确认过就算待办
+                true -> false                    // 已满足，不用提
+                false -> c.id !in confirmed      // 未满足但用户已确认 → 不再打扰
+                null -> c.id !in confirmed       // 无法判断，只能靠确认
             }
         }
 }
