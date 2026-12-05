@@ -15,7 +15,7 @@ package com.kaze.newage.core.i18n
 internal object EnglishStrings {
 
     val TABLE: Map<String, String> = mapOf(
-        "恢复「%s」？" to "Restore "%s"?",
+        "恢复「%s」？" to "Restore \"%s\"?",
         "文件将从%s目录里永久删除，需要时只能重新下载。" to "The file will be permanently deleted from the %s folder; you can only re-download it.",
         "将清空 AI 助手的全部对话记录（%s 条），且不可恢复。" to "All %s messages with the AI assistant will be cleared permanently.",
         "内存中保留：%s 行（%s）" to "Kept in memory: %s lines (%s)",
