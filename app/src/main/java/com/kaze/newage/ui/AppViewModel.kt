@@ -661,67 +661,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
      * 构造体检快照并执行检查。**只在 IO 线程调用**（有文件读）。
      */
     private fun preflightIssues(instance: ServerInstance): List<ServerPreflightCheck.Issue> {
-        val dir = instance.dir
-        // 目录都不在了：后面所有 IO（listFiles / usableSpace / eula / properties）
-        // 都无从谈起，直接返回那一条。也让这个函数在目录缺失时**不碰任何文件**。
-        if (instance.dirMissing) {
-            return ServerPreflightCheck.check(
-                ServerPreflightCheck.Snapshot(dirMissing = true),
-            )
-        }
-        val coreJar = runCatching {
-            dir.listFiles()?.firstOrNull { it.isFile && it.name.endsWith(".jar") }
-        }.getOrNull()
-        // 读其它实例的端口：目录可能已被外部删除、properties 可能损坏。
-        // 之前这里没有 runCatching，异常会一路逃出协程把启动一起带走。
-        val others = runCatching {
-            instanceStore.instances.value
-                .filter { it.id != instance.id }
-                .mapNotNull { ServerProperties.load(it.dir)["server-port"]?.toIntOrNull() }
-                .toSet()
-        }.getOrDefault(emptySet())
-        val diskFree = runCatching { dir.usableSpace }.getOrDefault(0L)
-        // jar 魔数：镜像返回 HTML 错误页时常有几十 KB，只看字节数判不出来
-        val zipHead = runCatching {
-            coreJar?.inputStream()?.use { ins ->
-                val buf = ByteArray(4)
-                val n = ins.read(buf)
-                if (n == 4) buf else null
-            }
-        }.getOrNull()
-        val port = runCatching {
-            ServerProperties.load(dir)["server-port"]?.toIntOrNull() ?: 25565
-        }.getOrDefault(25565)
-        // 本机端口占用检测：只在非 Loopback 冲突检查之外补一层
-        val systemPortBusy = runCatching {
-            // 端口 <= 1023 的非法值交给 port_invalid 处理，不必探测
-            port in 1024..65535 && isPortBusy(port)
-        }.getOrDefault(false)
-        // 三态：文件不存在 = null（未知，服务端首启才生成），存在才判 true/false。
-        // 不能直接把 isAccepted 当三态用 —— 它对不存在的文件返回 false，
-        // 会把每个新实例都判成"未接受 EULA"，从而拦掉所有首次启动。
-        val eulaFile = File(dir, "eula.txt")
-        val eula = when {
-            !eulaFile.exists() -> null
-            else -> runCatching { EulaHandler.isAccepted(dir) }.getOrNull()
-        }
-        return ServerPreflightCheck.check(
-            ServerPreflightCheck.Snapshot(
-                coreType = instance.coreType,
-                mcVersion = instance.mcVersion,
-                javaMajor = instance.javaMajor,
-                memoryMb = instance.memoryMb,
-                port = port,
-                otherPorts = others,
-                eulaAccepted = eula,
-                coreJarExists = coreJar != null,
-                coreJarBytes = coreJar?.length() ?: 0L,
-                freeDiskBytes = diskFree,
-                coreJarLooksLikeZip = zipHead?.let { ServerPreflightCheck.looksLikeZip(it) },
-                portUsedBySystem = systemPortBusy,
-                dirMissing = instance.dirMissing,
-            ),
+        // 快照构造已抽到 PreflightSnapshotBuilder（纯 IO + 数据组装，可单测）。
+        // 这里只负责把三个外部依赖接进去：
+        //  - 其它实例的端口（读 instanceStore + server.properties）
+        //  - 本机端口探测（真的 bind 一次）
+        val snapshot = com.kaze.newage.core.server.PreflightSnapshotBuilder.build(
+            instance = instance,
+            otherPorts = { excludeId ->
+                instanceStore.instances.value
+                    .filter { it.id != excludeId }
+                    .mapNotNull { ServerProperties.load(it.dir)["server-port"]?.toIntOrNull() }
+                    .toSet()
+            },
+            probe = { port -> isPortBusy(port) },
         )
+        return ServerPreflightCheck.check(snapshot)
     }
 
     /**
