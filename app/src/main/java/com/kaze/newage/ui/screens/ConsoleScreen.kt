@@ -544,9 +544,9 @@ fun ConsoleScreen(viewModel: AppViewModel, onOpenAi: () -> Unit = {}) {
                     title = { Text(t("控制台统计")) },
                     text = {
                         Column {
-                            Text("内存中保留：${lines.size} 行（${CountFormat.short(lines.size.toLong())}）")
+                            Text(t("内存中保留：%s 行（%s）", lines.size, CountFormat.short(lines.size.toLong())))
                             if (dropped > 0) {
-                                Text("已滚出内存：$dropped 行（${CountFormat.short(dropped.toLong())}）")
+                                Text(t("已滚出内存：%s 行（%s）", dropped, CountFormat.short(dropped.toLong())))
                             }
                             Text(
                                 "完整日志：${if (logFile?.isFile == true) CountFormat.bytes(logSize) else "（暂无文件）"}",
