@@ -158,6 +158,38 @@ class AiThinkParserTest {
         assertFalse("正文不该以半截标签结尾：${c.body()}", c.body().endsWith(chr(60)))
     }
 
+    // ══════════ 孤立的闭标签（真实上游会这样）══════════
+
+    @Test
+    fun `正文里的孤立闭标签被丢弃而不是显示出来`() {
+        // 真实场景：服务商只回了半段推理（或上游把 think 段截断），
+        // 正文里只剩一个 `</think>` 闭标签。
+        // 旧实现只按当前状态查 OPEN_TAGS，闭标签不在其中 → 被原样并入正文 →
+        // 用户气泡里直接看到这串标签字。
+        val c = Collector()
+        c.parser.accept(s("正文", T_CLOSE))
+        assertEquals("正文", c.body())
+    }
+
+    @Test
+    fun `思考段里的孤立开标签按继续思考处理`() {
+        // 上游重复发开标签（分段推理）时不该把内容漏回正文
+        val c = Collector()
+        c.parser.accept(s(T_OPEN, "第一段", T_OPEN, "第二段", T_CLOSE, "正文"))
+        assertEquals("正文", c.body())
+        val r = c.reasoning()
+        assertTrue("应含第一段：$r", r.contains("第一段"))
+        assertTrue("应含第二段：$r", r.contains("第二段"))
+    }
+
+    @Test
+    fun `孤立闭标签不产生空的思考块`() {
+        val c = Collector()
+        c.parser.accept(s(T_CLOSE, "纯正文"))
+        assertEquals("纯正文", c.body())
+        assertEquals("不该有思考内容", "", c.reasoning())
+    }
+
     // ══════════ 未闭合 ══════════
 
     @Test
