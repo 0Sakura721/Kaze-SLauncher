@@ -519,7 +519,7 @@ internal fun BuildPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择核心$noun") },
+        title = { Text(t("选择核心%s", noun)) },
         text = {
             Column(Modifier.height(360.dp)) {
                 LazyColumn(Modifier.weight(1f)) {

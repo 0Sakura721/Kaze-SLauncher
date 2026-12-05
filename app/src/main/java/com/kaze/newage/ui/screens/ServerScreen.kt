@@ -771,7 +771,7 @@ private fun InstanceRow(
                 if (confirmDelete) {
                     AlertDialog(
                         onDismissRequest = { confirmDelete = false },
-                        title = { Text("删除「${instance.name}」？") },
+                        title = { Text(t("删除「%s」？", instance.name)) },
                         text = {
                             Text(t("将永久删除实例目录及其全部备份（世界存档、配置、插件/模组）。此操作不可恢复。"))
                         },

@@ -11,6 +11,7 @@ import java.io.File
 import java.net.Inet4Address
 import java.util.Collections
 import kotlin.concurrent.thread
+import com.kaze.newage.core.i18n.t
 
 /**
  * 公网访问与远程管理的统一入口：Tailscale 检测 + frpc 运行器 + 自定义 frp 配置。
@@ -154,7 +155,7 @@ object NetworkAccess {
                 SakuraFrpApi.downloadFrpc(client, binary, onProgress)
                 true
             }.getOrElse {
-                _state.value = _state.value.copy(error = "下载 frpc 失败：${it.message}")
+                _state.value = _state.value.copy(error = t("下载 frpc 失败：%s", it.message ?: ""))
                 false
             }
         }
@@ -163,11 +164,11 @@ object NetworkAccess {
         fun start(configText: String, provider: String): Boolean {
             stop()
             if (!env.isReady) {
-                _state.value = State(error = "Linux 环境还没准备好（先部署环境）")
+                _state.value = State(error = t("Linux 环境还没准备好（先部署环境）"))
                 return false
             }
             if (!hasBinary()) {
-                _state.value = State(error = "frpc 还没下载")
+                _state.value = State(error = t("frpc 还没下载"))
                 return false
             }
             workDir.mkdirs()
@@ -178,7 +179,7 @@ object NetworkAccess {
                 workDir = null,
                 env = emptyMap(),
             ) ?: run {
-                _state.value = State(error = "frpc 启动失败（proot 没起来）")
+                _state.value = State(error = t("frpc 启动失败（proot 没起来）"))
                 return false
             }
             process = proc

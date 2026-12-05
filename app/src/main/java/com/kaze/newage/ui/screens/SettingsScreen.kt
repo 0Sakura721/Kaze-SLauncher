@@ -1349,8 +1349,8 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
         javaDeleteConfirm?.let { version ->
             AlertDialog(
                 onDismissRequest = { javaDeleteConfirm = null },
-                title = { Text("删除 Java $version？") },
-                text = { Text("将删除运行时文件（约 200MB）并清理下载残留。正在使用 Java $version 的实例将无法启动，直到重新安装。") },
+                title = { Text(t("删除 Java %s？", version)) },
+                text = { Text(t("将删除运行时文件（约 200MB）并清理下载残留。正在使用 Java %s 的实例将无法启动，直到重新安装。", version)) },
                 confirmButton = {
                     TextButton(onClick = {
                         javaDeleteConfirm = null

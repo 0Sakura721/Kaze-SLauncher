@@ -44,16 +44,32 @@ internal class AiThinkParser(
                 continue
             }
             pending.append(ch)
-            val markers = if (thinking) CLOSE_TAGS else OPEN_TAGS
+            // **两组标签都要检查，不只是"当前状态该找的那组"**。
+            // 旧实现只按 thinking 状态查 OPEN_TAGS 或 CLOSE_TAGS，于是正文里出现
+            // **孤立的闭标签**时（服务商只回了半段推理、或上游把 think 段截断后
+            // 只留下 `</think>`），它既不在 OPEN_TAGS 里也不是其前缀 → 被原样
+            // 并入正文 → 用户气泡里直接看到 `</think>` 这串字。
+            val isOpen = pending.toString() in OPEN_TAGS
+            val isClose = pending.toString() in CLOSE_TAGS
+            val couldBeTag = OPEN_TAGS.any { it.startsWith(pending) } ||
+                CLOSE_TAGS.any { it.startsWith(pending) }
             when {
-                // 完整标签：先把标签之前的正文按当前段吐出去，再切换状态
-                pending.toString() in markers -> {
+                // 开标签：无论当前在不在思考里都切到思考（重复开标签按"继续思考"处理）
+                isOpen -> {
                     flush()
-                    thinking = !thinking
+                    thinking = true
                     pending.clear()
                 }
-                // 还是某个标签的前缀（如 "<thi"）：留着等下一个 chunk
-                markers.any { it.startsWith(pending) } -> Unit
+                // 闭标签：无论当前在不在思考里都切回正文。
+                // 在正文里遇到孤立闭标签时**丢弃它**（不并回正文）——
+                // 它是标签残骸，不是用户该看到的回答内容。
+                isClose -> {
+                    flush()
+                    thinking = false
+                    pending.clear()
+                }
+                // 还是某个标签的前缀（如半截）：留着等下一个 chunk
+                couldBeTag -> Unit
                 // 不是标签（如数学比较 "a < b"）：把缓冲原样并回正文
                 else -> {
                     out.append(pending)

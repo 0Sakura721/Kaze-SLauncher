@@ -14,6 +14,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.kaze.newage.R
+import com.kaze.newage.core.i18n.t
 
 /**
  * 服务端守护前台服务（2026-08-16 重新加入，正确写法）。
@@ -158,7 +159,7 @@ class ServerGuardService : Service() {
                 // 不再完全静默：Android 12+ 在后台路径（如自动重启）启动 FGS 会抛
                 // ForegroundServiceStartNotAllowedException —— 服务端将在**无守护**状态下裸跑，
                 // 旧实现连 logcat 都没有，排查"熄屏后服务端卡死"时没有任何线索。
-                val msg = "前台守护服务启动失败（服务端仍在运行，但熄屏后可能被系统挂起）：" +
+                val msg = t("前台守护服务启动失败（服务端仍在运行，但熄屏后可能被系统挂起）：") +
                     "${e.javaClass.simpleName}: ${e.message}"
                 android.util.Log.w(TAG, msg)
                 // 同步进诊断日志：用户看得见的地方（设置 → 诊断日志），崩溃前那一段也留得住

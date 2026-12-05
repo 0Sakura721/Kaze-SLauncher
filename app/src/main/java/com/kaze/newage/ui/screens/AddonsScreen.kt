@@ -709,8 +709,8 @@ fun AddonsScreen(
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("删除「${target.name.removeSuffix(".disabled")}」？") },
-            text = { Text("文件将从${kindLabel}目录里永久删除，需要时只能重新下载。") },
+            title = { Text(t("删除「%s」？", target.name.removeSuffix(".disabled"))) },
+            text = { Text(t("文件将从%s目录里永久删除，需要时只能重新下载。", kindLabel)) },
             confirmButton = {
                 TextButton(onClick = {
                     deleteTarget = null

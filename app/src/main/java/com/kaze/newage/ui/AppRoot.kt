@@ -386,7 +386,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         viewModel.resetUpdateState()
                     }
                 },
-                title = { Text("发现新版本 ${releaseInfo.tag}") },
+                title = { Text(t("发现新版本 %s", releaseInfo.tag)) },
                 text = {
                     Column {
                         // 发布日期：更新判定现在以它为准（版本号不再参与比较），亮出来让用户可核对

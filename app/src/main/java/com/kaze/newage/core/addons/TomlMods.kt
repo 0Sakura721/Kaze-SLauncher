@@ -48,18 +48,28 @@ internal object TomlMods {
         var depModId: String? = null
         var depRange: String? = null
         var depType: String? = null
+        var depMandatory: Boolean? = null
 
         fun flushDep() {
             if (depOwner != null && depModId == "minecraft" && !depRange.isNullOrBlank()) {
                 minecraftRange = depRange
             } else if (depOwner != null && depModId != null) {
-                // NeoForge 用 type 区分 required/optional；缺省按 required 处理（1.20 的 Forge 没有该字段）
+                // 两种格式并存，判定顺序：
+                //  1. NeoForge 的 `type`（required / optional / both）
+                //  2. Forge 老格式的 `mandatory`（true/false）
+                //  3. 都没有 → 按必装（宁可多提示一个，也不要漏掉真正缺的）
                 val t = depType?.lowercase()
-                if (t == null || t == "required" || t == "both") depends += depModId!!
+                val required = when {
+                    t != null -> t == "required" || t == "both"
+                    depMandatory != null -> depMandatory!!
+                    else -> true
+                }
+                if (required) depends += depModId!!
             }
             depModId = null
             depRange = null
             depType = null
+            depMandatory = null
         }
 
         while (i < lines.size) {
@@ -116,10 +126,15 @@ internal object TomlMods {
 
             when {
                 section == "mods" && draft != null -> draft.apply(key, value)
-                depOwner != null -> when (key) {
-                    "modId" -> depModId = value
-                    "versionRange" -> depRange = value
+                depOwner != null -> when (key.lowercase()) {
+                    "modid" -> depModId = value
+                    "versionrange" -> depRange = value
                     "type" -> depType = value
+                    // **Forge 1.20 及更早用 `mandatory=true/false`，没有 `type` 字段**。
+                    // 旧实现只读 type，于是 mandatory=false（可选依赖）被当成必装 ——
+                    // 界面会一直提示"缺少依赖 XXX"，而那个依赖本来就不需要装。
+                    // NeoForge 才引入 type="required/optional/both"。
+                    "mandatory" -> depMandatory = value.toBooleanStrictOrNull()
                 }
             }
         }

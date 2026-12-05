@@ -16,6 +16,7 @@ import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
+import com.kaze.newage.core.i18n.t
 
 /**
  * 客户端模组同步服务：手机上的一个小型 HTTP 文件服务，玩家在同一局域网里直接拉取模组。
@@ -111,11 +112,11 @@ class ModSyncServer(
         val socket = try {
             bindSocket(preferredPort, bindAddress)
         } catch (e: Exception) {
-            _state.value = Snapshot(error = "端口绑定失败：${e.message ?: e.javaClass.simpleName}")
+            _state.value = Snapshot(error = t("端口绑定失败：%s", e.message ?: e.javaClass.simpleName))
             return false
         }
         if (socket == null) {
-            _state.value = Snapshot(error = "没有可用端口（$preferredPort 起 21 个都被占用）")
+            _state.value = Snapshot(error = t("没有可用端口（%s 起 21 个都被占用）", preferredPort))
             return false
         }
         serverSocket = socket

@@ -43,6 +43,28 @@ object McpPorts {
     const val DEFAULT_BIND_ADDRESS = "0.0.0.0"
 
     /**
+     * 按优先级生成"要试哪些端口"。
+     *
+     * 抽成纯函数是为了可测 —— [bind] 里有真实 socket 操作，没法在单测里跑；
+     * 而"哪些端口该试、顺序如何"恰恰是最容易写错的部分（越界、重复、倒序范围）。
+     *
+     * 规则：
+     *  - [preferred] 合法时**排第一**（用户显式指定的值是强意愿）；
+     *  - 然后是 `rangeStart..rangeEnd`（两端都合法且不倒序时才展开）；
+     *  - 用 LinkedHashSet 去重并保序：preferred 落在范围里时不会被试两次。
+     */
+    fun candidates(preferred: Int, rangeStart: Int, rangeEnd: Int): List<Int> {
+        val tried = linkedSetOf<Int>()
+        if (preferred in PORT_MIN..PORT_MAX) tried += preferred
+        if (rangeStart in PORT_MIN..PORT_MAX && rangeEnd >= rangeStart) {
+            // 防御：范围上界可能超过 65535（用户手填），截断而不是整段丢弃
+            val hi = rangeEnd.coerceAtMost(PORT_MAX)
+            for (p in rangeStart..hi) tried += p
+        }
+        return tried.toList()
+    }
+
+    /**
      * 绑定一个可用端口：先试 [preferred]，再按 [rangeStart]..[rangeEnd] 顺延。
      *
      * @throws IOException 范围内全部被占用（或配置无效）时抛出，message 里带上原因。
@@ -53,11 +75,7 @@ object McpPorts {
         rangeEnd: Int,
         bindAddress: String = DEFAULT_BIND_ADDRESS,
     ): ServerSocket {
-        val tried = linkedSetOf<Int>()
-        if (preferred in PORT_MIN..PORT_MAX) tried += preferred
-        if (rangeStart in PORT_MIN..PORT_MAX && rangeEnd >= rangeStart) {
-            for (p in rangeStart..rangeEnd) tried += p
-        }
+        val tried = candidates(preferred, rangeStart, rangeEnd)
         var last: IOException? = null
         for (port in tried) {
             try {

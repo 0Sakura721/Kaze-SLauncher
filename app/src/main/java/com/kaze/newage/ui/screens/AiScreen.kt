@@ -201,7 +201,7 @@ fun AiScreen(
                         AlertDialog(
                             onDismissRequest = { confirmClear = false },
                             title = { Text(t("删除会话历史？")) },
-                            text = { Text("将清空 AI 助手的全部对话记录（${messages.size} 条），且不可恢复。") },
+                            text = { Text(t("将清空 AI 助手的全部对话记录（%s 条），且不可恢复。", messages.size)) },
                             confirmButton = {
                                 TextButton(onClick = {
                                     viewModel.clearAiChat()

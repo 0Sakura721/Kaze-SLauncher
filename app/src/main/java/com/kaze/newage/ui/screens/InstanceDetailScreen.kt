@@ -483,7 +483,7 @@ fun InstanceDetailScreen(
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("删除「${target.name.removeSuffix(".zip")}」？") },
+            title = { Text(t("删除「%s」？", target.name.removeSuffix(".zip"))) },
             text = { Text(t("该备份文件将被永久删除，无法恢复。")) },
             confirmButton = {
                 TextButton(
@@ -506,7 +506,7 @@ fun InstanceDetailScreen(
     restoreTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { restoreTarget = null },
-            title = { Text("恢复「${target.name.removeSuffix(".zip")}」？") },
+            title = { Text(t("恢复「%s」？", target.name.removeSuffix(".zip"))) },
             text = {
                 Text(t("当前实例目录（世界存档、配置、插件/模组）将被备份内容完整覆盖。此操作不可撤销。"))
             },

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.kaze.newage.core.i18n.t
 import java.io.File
 
 /**
@@ -392,7 +393,7 @@ class ContentController(
         _content.value = _content.value.copy(
             installing = true,
             installProgress = 0f,
-            installMessage = "解析 ${project.title}…",
+            installMessage = t("解析 %s…", project.title),
             installError = null,
             installedMessage = null,
             serverPackApplied = false,
@@ -532,7 +533,7 @@ class ContentController(
     }
 
     fun downloadWorld(instance: ServerInstance, url: String, nameHint: String) {
-        _worlds.value = _worlds.value.copy(busy = true, progress = 0f, message = "下载存档…", error = null)
+        _worlds.value = _worlds.value.copy(busy = true, progress = 0f, message = t("下载存档…"), error = null)
         scope.launch(Dispatchers.IO) {
             try {
                 val world = WorldManager.downloadZip(instance, url.trim(), nameHint.trim()) { p, m ->
@@ -542,7 +543,7 @@ class ContentController(
                 _worlds.value = _worlds.value.copy(
                     busy = false,
                     progress = 1f,
-                    message = "已下载「${world.displayName}」，可在列表里切换",
+                    message = t("已下载「%s」，可在列表里切换", world.displayName),
                 )
             } catch (e: Exception) {
                 _worlds.value = _worlds.value.copy(busy = false, error = e.message ?: "下载失败")
@@ -560,7 +561,7 @@ class ContentController(
                 _worlds.value = _worlds.value.copy(
                     busy = false,
                     progress = 1f,
-                    message = "已导入「${world.displayName}」",
+                    message = t("已导入「%s」", world.displayName),
                 )
             } catch (e: Exception) {
                 _worlds.value = _worlds.value.copy(busy = false, error = e.message ?: "导入失败")
@@ -571,14 +572,14 @@ class ContentController(
     }
 
     fun activateWorld(instance: ServerInstance, world: WorldInfo) {
-        _worlds.value = _worlds.value.copy(busy = true, message = "切换世界…", error = null)
+        _worlds.value = _worlds.value.copy(busy = true, message = t("切换世界…"), error = null)
         scope.launch(Dispatchers.IO) {
             try {
                 WorldManager.activate(instance, world)
                 refreshWorlds(instance)
                 _worlds.value = _worlds.value.copy(
                     busy = false,
-                    message = "已切换到「${world.displayName}」（旧世界已备份为 world-backup-*）",
+                    message = t("已切换到「%s」（旧世界已备份为 world-backup-*）", world.displayName),
                 )
             } catch (e: Exception) {
                 _worlds.value = _worlds.value.copy(busy = false, error = e.message ?: "切换失败")
@@ -646,7 +647,7 @@ class ContentController(
     }
 
     fun importBedrockPack(instance: ServerInstance, uri: Uri, displayName: String?) {
-        _bedrock.value = _bedrock.value.copy(busy = true, message = "导入附加包…", error = null, createdServer = null)
+        _bedrock.value = _bedrock.value.copy(busy = true, message = t("导入附加包…"), error = null, createdServer = null)
         scope.launch(Dispatchers.IO) {
             val temp = File(instance.dir, ".kaze-addon-import.zip")
             try {
@@ -712,11 +713,11 @@ class ContentController(
      */
     fun createBedrockServer(name: String, memoryMb: Int = 2048, javaMajor: Int = 21) {
         val release = _bedrock.value.release ?: run {
-            _bedrock.value = _bedrock.value.copy(error = "还没有拿到基岩版服务端版本信息")
+            _bedrock.value = _bedrock.value.copy(error = t("还没有拿到基岩版服务端版本信息"))
             return
         }
         if (_bedrock.value.busy) return
-        _bedrock.value = _bedrock.value.copy(busy = true, progress = 0f, message = "准备下载…", error = null, createdServer = null)
+        _bedrock.value = _bedrock.value.copy(busy = true, progress = 0f, message = t("准备下载…"), error = null, createdServer = null)
         scope.launch(Dispatchers.IO) {
             try {
                 val safeName = name.trim().ifBlank { "基岩服" }
