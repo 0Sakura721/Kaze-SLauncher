@@ -23,6 +23,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.update
+import com.kaze.newage.core.i18n.t
 
 /**
  * 服务端管理器实现：完整生命周期编排，支持**多开**。
@@ -124,7 +125,7 @@ class DefaultServerManager(
                 slots.values.toList().forEach { slot ->
                     val p = slot.process
                     if (slot.state.value == ServerState.Running && p != null && !p.isAlive) {
-                        slot.log("> 检测到服务端进程已结束，状态回落为已停止", LineType.Warn)
+                        slot.log(t("> 检测到服务端进程已结束，状态回落为已停止"), LineType.Warn)
                         handleExit(slot)
                     }
                 }
@@ -268,7 +269,7 @@ class DefaultServerManager(
         if (slot !== fresh && slot.state.value in guardActiveStates) {
             // 按生命周期状态防重入：Starting/FirstRun 等部署阶段 process 尚为 null，
             // 只看 isAlive 会漏——重复触发会双进程共写同一世界目录
-            slot.log("> 已处于启动/运行中，忽略重复启动", LineType.Warn)
+            slot.log(t("> 已处于启动/运行中，忽略重复启动"), LineType.Warn)
             return
         }
         slot.manualStop = false
@@ -317,11 +318,11 @@ class DefaultServerManager(
 
         try {
             // 1. 环境（多实例互斥，只部署一次）
-            slot.log("> 检查 Linux 环境…", LineType.System)
+            slot.log(t("> 检查 Linux 环境…"), LineType.System)
             if (!env.isReady) {
                 if (envInitializing.compareAndSet(false, true)) {
                     try {
-                        slot.log("> 环境未就绪，开始部署…", LineType.System)
+                        slot.log(t("> 环境未就绪，开始部署…"), LineType.System)
                         env.setup { progress, message ->
                             slot.log("> 部署 ${(progress * 100).toInt()}%：$message", LineType.System)
                         }
@@ -346,12 +347,12 @@ class DefaultServerManager(
                     throw RuntimeException("Linux 环境部署失败：$why")
                 }
             }
-            slot.log("> Linux 环境就绪", LineType.System)
+            slot.log(t("> Linux 环境就绪"), LineType.System)
             slot.checkCancelled()
 
             // 2. Java（多实例互斥）
             val javaMajor = instance.javaMajor
-            slot.log("> 检查 Java $javaMajor（实例指定）…", LineType.System)
+            slot.log(t("> 检查 Java %s（实例指定）…", javaMajor), LineType.System)
             val runtime = try {
                 val already = javaManager.installed().firstOrNull { it.version == javaMajor.toString() }
                 when {
@@ -392,7 +393,7 @@ class DefaultServerManager(
             } catch (e: Exception) {
                 throw RuntimeException("Java $javaMajor 安装失败：${e.message}")
             }
-            slot.log("> Java ${runtime.version} 就绪", LineType.System)
+            slot.log(t("> Java %s 就绪", runtime.version), LineType.System)
             slot.checkCancelled()
 
             // 3. 服务端核心
@@ -417,11 +418,11 @@ class DefaultServerManager(
             // 4. eula 三段式
             when {
                 EulaHandler.isAccepted(instance.dir) -> {
-                    slot.log("> eula 已接受", LineType.System)
+                    slot.log(t("> eula 已接受"), LineType.System)
                     launchServer(slot, runtime.version)
                 }
                 instance.eulaFile.exists() -> {
-                    slot.log("> eula.txt 为 false，正在改写为 true…", LineType.System)
+                    slot.log(t("> eula.txt 为 false，正在改写为 true…"), LineType.System)
                     acceptEula(slot, instance)
                     launchServer(slot, runtime.version)
                 }
@@ -429,39 +430,39 @@ class DefaultServerManager(
                 // 它们既不读 eula.txt、也不会"生成后自动退出"。走首启探测会永久卡在 FirstRun——
                 // 服务其实正常在跑，但控制台不能发命令、也没有任何停止入口。直接常驻启动。
                 instance.coreType == CoreType.CUSTOM -> {
-                    slot.log("> 自定义核心：跳过 eula 首启探测，直接启动", LineType.System)
+                    slot.log(t("> 自定义核心：跳过 eula 首启探测，直接启动"), LineType.System)
                     launchServer(slot, runtime.version)
                 }
                 else -> {
                     // 首启：生成 eula.txt 后服务端自动退出
                     slot.setState(ServerState.FirstRun)
-                    slot.log("> 首次启动：服务端将生成 eula.txt 并自动退出", LineType.System)
-                    slot.log("> （等待自动退出后自动改写 eula=true 并重启）", LineType.System)
+                    slot.log(t("> 首次启动：服务端将生成 eula.txt 并自动退出"), LineType.System)
+                    slot.log(t("> （等待自动退出后自动改写 eula=true 并重启）"), LineType.System)
                     val exitCode = runEulaProbe(slot, runtime.version)
-                    slot.log("> 首启进程已退出（exit=$exitCode）", LineType.System)
+                    slot.log(t("> 首启进程已退出（exit=%s）", exitCode), LineType.System)
                     // 首启探测期间用户可能点了停止：此时不应再改写 eula / 重新拉起服务端
                     slot.checkCancelled()
                     if (!EulaHandler.isAccepted(instance.dir)) {
-                        slot.log("> 正在改写 eula.txt → true…", LineType.System)
+                        slot.log(t("> 正在改写 eula.txt → true…"), LineType.System)
                         acceptEula(slot, instance)
                     }
-                    slot.log("> 重新启动服务器…", LineType.System)
+                    slot.log(t("> 重新启动服务器…"), LineType.System)
                     launchServer(slot, runtime.version)
                 }
             }
         } catch (e: StartCancelled) {
             // 用户主动中止：走正常收尾，不置 Error
-            slot.log("> 已取消启动", LineType.System)
+            slot.log(t("> 已取消启动"), LineType.System)
             finalizeStop(slot)
         } catch (e: kotlinx.coroutines.CancellationException) {
             // 协程被取消（进程退出/作用域结束）不是"启动失败"，必须原样抛出：
             // 旧实现让它落到下面的 catch(Exception)，于是界面留下一条永久的
             // "启动失败：Job was cancelled"，还把状态置成 Error、撤下保活前台服务。
-            slot.log("> 启动已中断", LineType.Warn)
+            slot.log(t("> 启动已中断"), LineType.Warn)
             finalizeStop(slot)
             throw e
         } catch (e: Exception) {
-            slot.log("> 启动失败：${e.message}", LineType.Error)
+            slot.log(t("> 启动失败：%s", e.message), LineType.Error)
             slot.setState(ServerState.Error)
             // 启动失败且没有其他实例在跑：撤下保活前台服务
             // （按生命周期状态判断——其他实例处于启动部署阶段时 process 为 null，
@@ -499,7 +500,7 @@ class DefaultServerManager(
         val dest = File(instance.dir, "cache/$fileName")
         if (dest.exists() && sha256Hex(dest) == hash) return
 
-        slot.log("> 预置原版服务端 jar（$mc → cache/$fileName，Paper 启动需要）…", LineType.System)
+        slot.log(t("> 预置原版服务端 jar（%s → cache/%s，Paper 启动需要）…", mc, fileName), LineType.System)
         val tmp = File(instance.dir, "cache/$fileName.part")
         val sources = buildList {
             CoreSources.getVanillaDownload(mc).getOrNull()?.let { add(it.url) }
@@ -521,7 +522,7 @@ class DefaultServerManager(
                         if (mb - lastMb >= 10) { // 10MB 一条，避免刷屏
                             lastMb = mb
                             val total = if (t > 0) "/ ${t / 1024 / 1024}MB" else ""
-                            slot.log("> 下载原版 $mc：${mb}MB$total", LineType.System)
+                            slot.log(t("> 下载原版 %s：%sMB%s", mb, mc, total), LineType.System)
                         }
                     },
                     validate = { f -> f.length() > 1_000_000 },
@@ -531,7 +532,7 @@ class DefaultServerManager(
                         tmp.copyTo(dest, overwrite = true)
                         tmp.delete()
                     }
-                    slot.log("> 原版服务端预置完成（$mc）", LineType.System)
+                    slot.log(t("> 原版服务端预置完成（%s）", mc), LineType.System)
                     return
                 }
                 tmp.delete() // 哈希不匹配（镜像内容不一致），换源
@@ -606,7 +607,7 @@ class DefaultServerManager(
      */
     private fun acceptEula(slot: RuntimeSlot, instance: ServerInstance) {
         if (EulaHandler.flipToTrue(instance.dir).accepted) return
-        slot.log("> 未能按常规改写 eula.txt，改为直接覆盖写入", LineType.Warn)
+        slot.log(t("> 未能按常规改写 eula.txt，改为直接覆盖写入"), LineType.Warn)
         if (!EulaHandler.accept(instance.dir).accepted) {
             throw RuntimeException(
                 "eula.txt 存在但无法自动改写为 eula=true（可能被占用或目录只读），请手动改成 eula=true 后重试"
@@ -656,7 +657,7 @@ class DefaultServerManager(
         // 只有**连续**启动失败才该累计到上限。
         slot.restartCount = 0
         slot.setState(ServerState.Running)
-        slot.log("> 服务器启动中", LineType.System)
+        slot.log(t("> 服务器启动中"), LineType.System)
         // 开服即把连接地址送到控制台：这是用户接下来最需要的信息，
         // 不用再翻实例详情页去找；端口读不到（还没生成 server.properties）就不打扰
         runCatching {
@@ -711,7 +712,7 @@ class DefaultServerManager(
         slot.waitJob?.cancel()
         slot.waitJob = scope.launch {
             val code = proc.waitFor()
-            slot.log("> 服务器进程退出（exit=$code）", LineType.System)
+            slot.log(t("> 服务器进程退出（exit=%s）", code), LineType.System)
             handleExit(slot)
         }
         startUptime(slot)
@@ -733,7 +734,7 @@ class DefaultServerManager(
             if (slot.state.value in startingStates) {
                 slot.manualStop = true
                 slot.setState(ServerState.Stopping)
-                slot.log("> 已请求停止：等待当前启动流程收尾…", LineType.System)
+                slot.log(t("> 已请求停止：等待当前启动流程收尾…"), LineType.System)
                 return
             }
             finalizeStop(slot)
@@ -741,7 +742,7 @@ class DefaultServerManager(
         }
         slot.manualStop = true
         slot.setState(ServerState.Stopping)
-        slot.log("> 正在停止服务器…", LineType.System)
+        slot.log(t("> 正在停止服务器…"), LineType.System)
         sendCommand(instance, "stop")
         // 优雅停止：**一直等**，绝不自动强杀。
         //
@@ -790,7 +791,7 @@ class DefaultServerManager(
             if (slot.state.value in startingStates) {
                 slot.manualStop = true
                 slot.setState(ServerState.Stopping)
-                slot.log("> 已请求强制停止：先等当前启动流程收尾…", LineType.System)
+                slot.log(t("> 已请求强制停止：先等当前启动流程收尾…"), LineType.System)
                 return
             }
             finalizeStop(slot)
@@ -800,7 +801,7 @@ class DefaultServerManager(
         slot.stopTimeoutJob?.cancel()
         slot.stopTimeoutJob = null
         slot.setState(ServerState.Stopping)
-        slot.log("> 强制停止：先给 proot 发 SIGTERM（让它把 guest 里的 java 一起带走）…", LineType.Warn)
+        slot.log(t("> 强制停止：先给 proot 发 SIGTERM（让它把 guest 里的 java 一起带走）…"), LineType.Warn)
         scope.launch {
             proc.destroy()
             delay(5_000)
@@ -844,7 +845,7 @@ class DefaultServerManager(
             proc.outputStream.write((command + "\n").toByteArray(Charsets.UTF_8))
             proc.outputStream.flush()
         } catch (e: Exception) {
-            slot.log("> 命令发送失败：${e.message}", LineType.Error)
+            slot.log(t("> 命令发送失败：%s", e.message), LineType.Error)
         }
     }
 
@@ -875,7 +876,7 @@ class DefaultServerManager(
             )
         ) {
             slot.restartCount++
-            slot.log("> 服务器异常退出，第 ${slot.restartCount} 次自动重启", LineType.Warn)
+            slot.log(t("> 服务器异常退出，第 %s 次自动重启", slot.restartCount), LineType.Warn)
             // 必须先把状态退回 Stopped 再重启：start() 的防重入判定把 Starting 也算作"已在运行"
             // 而直接 return，于是自动重启永远不会真的发生，状态永久卡在 Starting——
             // 四个页面全是禁用态、没有任何停止入口，只能杀掉应用。
@@ -887,12 +888,12 @@ class DefaultServerManager(
                 // 但 cancel 与 delay 到点可能擦肩而过），也可能删了实例。
                 // 槽位不再是"自己"就说明这一轮生命周期已经结束，绝不能再拉起进程。
                 if (slots[slot.instance.id] !== slot) {
-                    slot.log("> 已取消排定中的自动重启（实例已停止）", LineType.System)
+                    slot.log(t("> 已取消排定中的自动重启（实例已停止）"), LineType.System)
                     return@launch
                 }
                 // 重启窗口内用户可能已删除实例：目录没了就不再拉起（否则重建半成品实例）
                 if (!slot.instance.dir.exists()) {
-                    slot.log("> 实例目录已删除，取消自动重启", LineType.System)
+                    slot.log(t("> 实例目录已删除，取消自动重启"), LineType.System)
                     finalizeStop(slot)
                     return@launch
                 }
@@ -911,20 +912,20 @@ class DefaultServerManager(
                     StartupDiagnostics.diagnose(text, slot.instance.memoryMb)
                 }.getOrNull()
                 if (verdict != null) {
-                    slot.log("> 启动失败：${verdict.cause}", LineType.Error)
+                    slot.log(t("> 启动失败：%s", verdict.cause), LineType.Error)
                     if (verdict.evidence.isNotBlank()) {
-                        slot.log(">   现场：${verdict.evidence}", LineType.Error)
+                        slot.log(t(">   现场：%s", verdict.evidence), LineType.Error)
                     }
-                    verdict.fixes.forEach { slot.log(">   可以试试：${it.label}", LineType.Warn) }
+                    verdict.fixes.forEach { slot.log(t(">   可以试试：%s", it.label), LineType.Warn) }
                     if (verdict.alsoSeen.isNotEmpty()) {
                         slot.log(">   另外还发现：${verdict.alsoSeen.joinToString("、")}", LineType.Warn)
                     }
                 } else {
                     // 识别不出具体原因时保留原来的通用提示，不硬编一个
-                    slot.log("> 启动失败：进程 30 秒内退出（环境或配置问题）", LineType.Error)
+                    slot.log(t("> 启动失败：进程 30 秒内退出（环境或配置问题）"), LineType.Error)
                 }
             } else {
-                slot.log("> 服务器已退出", LineType.System)
+                slot.log(t("> 服务器已退出"), LineType.System)
             }
             autoBackupAfterStop(slot)
             finalizeStop(slot)
@@ -952,7 +953,7 @@ class DefaultServerManager(
             // 自动备份，也不打包正在被新进程写动的世界。null = 槽位正常移除（常规路径）。
             val current = slots[instance.id]
             if (current != null && current !== slot) {
-                slot.log("> 实例已重新启动，跳过本次停服自动备份", LineType.System)
+                slot.log(t("> 实例已重新启动，跳过本次停服自动备份"), LineType.System)
                 return@launch
             }
             val f = BackupManager.autoBackup(instance)
@@ -962,7 +963,7 @@ class DefaultServerManager(
                     LineType.System,
                 )
             } else {
-                slot.log("> 自动备份失败（磁盘空间或权限问题），可在实例详情里手动备份", LineType.Warn)
+                slot.log(t("> 自动备份失败（磁盘空间或权限问题），可在实例详情里手动备份"), LineType.Warn)
             }
         }
     }
@@ -1043,7 +1044,7 @@ class DefaultServerManager(
                 "> 启动超时（${START_WATCHDOG_MS / 60_000} 分钟仍停在「${s.name}」且没有进程），已复位为失败",
                 LineType.Error,
             )
-            slot.log(">   可以再点一次「启动服务端」重试；若反复超时请把上面的日志发出来", LineType.Warn)
+            slot.log(t(">   可以再点一次「启动服务端」重试；若反复超时请把上面的日志发出来"), LineType.Warn)
             slot.setState(ServerState.Error)
             runCatching {
                 if (slots.values.none { it.state.value in guardActiveStates }) {
@@ -1216,7 +1217,7 @@ class DefaultServerManager(
         javaVersion: String,
     ) {
         if (instance.forgeInstalled()) {
-            slot.log("> ${instance.coreType.displayName} 已安装", LineType.System)
+            slot.log(t("> %s 已安装", instance.coreType.displayName), LineType.System)
             return
         }
         val installer = instance.installerJar ?: throw RuntimeException(
@@ -1329,7 +1330,7 @@ class DefaultServerManager(
         if (code != 0 || entryMissing) {
             val verdict = ForgeInstallDiagnostics.diagnose(transcript.toString())
             if (verdict != null) {
-                slot.log("> 诊断：${verdict.cause}", LineType.Error)
+                slot.log(t("> 诊断：%s", verdict.cause), LineType.Error)
                 verdict.advice.lineSequence().filter { it.isNotBlank() }.forEach {
                     slot.log(">   $it", LineType.Warn)
                 }
@@ -1348,7 +1349,7 @@ class DefaultServerManager(
         // 成功标记必须**在这里**写：forgeInstalled() 认的就是它。
         // 若在安装成功前就写，会在失败时留下"已安装"的假象，之后永远跳过安装、再也修不回来。
         runCatching { instance.forgeMarker.writeText(javaVersion.toString()) }
-        slot.log("> ${instance.coreType.displayName} 安装完成（耗时 $elapsedMin 分钟）", LineType.System)
+        slot.log(t("> %s 安装完成（耗时 %s 分钟）", instance.coreType.displayName, elapsedMin), LineType.System)
     }
 
     /**
