@@ -61,7 +61,15 @@ object PreflightSnapshotBuilder {
     ): ServerPreflightCheck.Snapshot {
         // ── 约束 1：目录缺失立刻短路，不碰任何文件 ──
         if (instance.dirMissing) {
-            return ServerPreflightCheck.Snapshot(dirMissing = true)
+            // 显式给出 coreJarExists = false：Snapshot 的默认值是 `true`
+            // （"没传这个字段就当 jar 是好的"），但目录都不存在了，jar 必然不在。
+            // 留着默认 true 会让任何消费这个快照的代码看到自相矛盾的状态。
+            return ServerPreflightCheck.Snapshot(
+                dirMissing = true,
+                coreJarExists = false,
+                coreJarBytes = 0L,
+                eulaAccepted = null,
+            )
         }
 
         val dir = instance.dir

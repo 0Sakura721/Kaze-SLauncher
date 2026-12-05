@@ -60,9 +60,23 @@ class PreflightSnapshotBuilderTest {
         val snap = PreflightSnapshotBuilder.build(
             inst(File(tmp.root, "gone")), noPorts, noProbe,
         )
+        // Snapshot 的 coreJarExists 默认值是 `true`（"没传就当 jar 是好的"），
+        // 但目录都不存在了 jar 必然不在 —— 必须显式给 false，否则快照自相矛盾。
         assertFalse("jar 视为不存在", snap.coreJarExists)
         assertEquals(0L, snap.coreJarBytes)
         assertNull("eula 未知", snap.eulaAccepted)
+    }
+
+    @Test
+    fun `目录缺失时快照里没有自相矛盾的字段`() {
+        val snap = PreflightSnapshotBuilder.build(
+            inst(File(tmp.root, "gone2")), noPorts, noProbe,
+        )
+        assertTrue(snap.dirMissing)
+        assertFalse("目录没了却说 jar 存在是自相矛盾", snap.coreJarExists)
+        assertEquals("jar 不存在时大小必须是 0", 0L, snap.coreJarBytes)
+        assertNull("读不到 eula 就是未知", snap.eulaAccepted)
+        assertFalse("目录都没了，不该有端口占用结论", snap.portUsedBySystem)
     }
 
     // ══════════ 约束 2：IO 容错 ══════════
