@@ -15,6 +15,18 @@ package com.kaze.newage.core.i18n
 internal object EnglishStrings {
 
     val TABLE: Map<String, String> = mapOf(
+        "下载 frpc 失败：%s" to "Failed to download frpc: %s",
+        "Linux 环境还没准备好（先部署环境）" to "The Linux environment is not ready yet (deploy it first)",
+        "frpc 还没下载" to "frpc has not been downloaded yet",
+        "frpc 启动失败（proot 没起来）" to "frpc failed to start (proot did not come up)",
+        "端口绑定失败：%s" to "Failed to bind port: %s",
+        "没有可用端口（%s 起 21 个都被占用）" to "No free port (all 21 starting from %s are taken)",
+        "前台守护服务启动失败（服务端仍在运行，但熄屏后可能被系统挂起）：" to "Guard service failed to start (the server keeps running, but the system may suspend it with the screen off):",
+        "准备环境：%s" to "Preparing the environment: %s",
+        "下载中 %sMB%s" to "Downloading %s MB%s",
+        "解析 %s…" to "Resolving %s…",
+        "导入附加包…" to "Importing add-on…",
+        "还没有拿到基岩版服务端版本信息" to "No Bedrock server version info available yet",
         "最新构建" to "Latest build",
         "未启动/已停止" to "Not running / stopped",
         "恢复「%s」？" to "Restore \"%s\"?",

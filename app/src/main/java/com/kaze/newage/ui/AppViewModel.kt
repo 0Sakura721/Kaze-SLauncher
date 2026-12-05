@@ -372,7 +372,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
                         // 必须 copy 而非整体 new：整体替换会把 cancelRequested 冲回 false，
                         // 用户在下载期间点取消即刻失效（下一个进度 tick ≤150ms 就洗掉标志）
                         _javaTask.value = _javaTask.value.copy(
-                            running = true, progress = p * 0.3f, message = "准备环境：$m",
+                            running = true, progress = p * 0.3f, message = t("准备环境：%s", m),
                         )
                     }
                 }
@@ -1952,7 +1952,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
                         _download.value = DownloadState(
                             running = true,
                             progress = progress,
-                            message = "下载中 ${(done / 1024 / 1024)}MB${if (total > 0) " / ${(total / 1024 / 1024)}MB" else ""}",
+                            message = t("下载中 %sMB%s", done / 1024 / 1024, if (total > 0) " / ${total / 1024 / 1024}MB" else ""),
                         )
                     },
                     shouldCancel = { downloadCancelRequested },
@@ -2015,7 +2015,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
                 withContext(Dispatchers.Main) { onComplete(instance) }
             } catch (e: Exception) {
                 // 保留 dir 与 .part 半成品：重试时断点续传；目录扫描不会把 .part 误识别为实例
-                _download.value = DownloadState(error = e.message ?: t("下载失败"))
+                _download.value = DownloadState(error = e.message ?: t(t("下载失败")))
                 withContext(Dispatchers.Main) { onComplete(null) }
             }
         }

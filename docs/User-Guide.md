@@ -210,7 +210,64 @@ App logs plus an environment self-check: key rootfs files, permissions, containe
 
 ## 11. Battery and keep-alive
 
-A running server is kept alive by a foreground service with a persistent notification. On aggressive OEM skins, also allowlist the app for battery optimization, otherwise the system may reclaim the background service.
+A running server is kept alive by a foreground service with a persistent notification, plus a partial wake lock so the CPU keeps ticking with the screen off. The cost is higher drain and heat while a server runs; everything is released once all instances stop.
+
+### Pre-deployment checklist
+
+Creating the first server shows a checklist of items **not yet satisfied** — only those,
+and only once. This matters because deployment is the most fragile stage: unpacking
+hundreds of MB of rootfs plus installing the JDK online usually takes over ten minutes.
+
+A frozen app looks like this — and it leaves no trace:
+
+```
+progress bar stops at some percentage
+process is alive, notification still shown
+nothing at all in logcat      ← freezing is not crashing
+```
+
+| Item | Auto-detectable |
+|---|---|
+| Disable system battery optimization | ✓ |
+| Allow notifications | ✓ |
+| **Allow autostart / background run** | ✗ vendor-private switch |
+| Lock the app in the recents list | ✗ |
+
+### Vendor paths (a *second* switch, separate from battery optimization)
+
+| Vendor | Path |
+|---|---|
+| **vivo / iQOO** | Settings → Battery → Background power consumption → Allow<br>Settings → App management → Permissions → Autostart → Allow |
+| OPPO / OnePlus / realme | Settings → Battery → App power management → Allow background run<br>Settings → Apps → Autostart management |
+| Xiaomi / Redmi / POCO | Settings → Apps → Manage apps → this app → Battery saver → No restrictions<br>Autostart → Allow |
+| Huawei / Honor | Settings → Battery → App launch → Manage manually (enable all three) |
+| Samsung | Settings → Battery → Background usage limits → remove from "Sleeping apps" |
+
+"Open settings" jumps straight to the vendor autostart page when the ROM exposes one;
+otherwise the manual path above is shown. "Understood, continue" remembers your choice,
+so the same item is not shown again.
+
+### Instance folder missing
+
+`instances.json` stores **absolute paths**. Any of these leaves a record pointing at a
+folder that no longer exists:
+
+- the app's data was cleared
+- you changed the instance folder in Settings → Storage
+- the folder was deleted by a file manager
+- an uninstall/reinstall wiped the external folder
+
+The record still shows in the list but starting it fails. The app now says so directly:
+
+```
+> Launch failed: instance folder does not exist
+>   recorded path: /storage/emulated/0/KazeS/survival
+>   likely cause: app data cleared / storage location changed / folder deleted
+>   try: pick the instance folder again in Settings → Storage, or create a new instance
+```
+
+Clearing app data is no longer required — that was the only escape hatch in older
+versions, and it wipes every instance along with it.
 
 ## 12. AI assistant
 
