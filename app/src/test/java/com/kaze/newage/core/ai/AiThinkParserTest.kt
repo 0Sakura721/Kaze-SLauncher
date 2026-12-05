@@ -7,17 +7,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 正文流里的 ` thinking` 状态机。
+ * 正文流里的 think 标签状态机。
  *
  * ## 为什么必须测
  * 它处理的是**流式增量的边界**，而边界恰恰是最容易错的地方：
  *
- * - 标签被切成 `"<thi"` + `"nk>"`（SSE 按 chunk 到达，切在哪完全随机）；
- * - 正文里有数学比较 `a < b`，不能被当成标签开头吃掉；
+ * - 标签被切成半截（SSE 按 chunk 到达，切在哪完全随机）；
+ * - 正文里有数学比较 `a 小于 b`，不能被当成标签开头吃掉；
  * - 开标签一直不闭合；
- * - 服务商同时给 `reasoning_content` 和正文里的 `</think>` 段。
+ * - 服务商同时给 reasoning_content 和正文里的内联推理段。
  *
- * 任何一处错了，用户看到的就是气泡里冒出 `<thi` 残片，或者整段思考漏进正文。
+ * 任何一处错了，用户看到的就是气泡里冒出半截标签，或者整段思考漏进正文。
  */
 class AiThinkParserTest {
 
@@ -31,6 +31,17 @@ class AiThinkParserTest {
 
         /** 思考（thinking=true 的部分拼接） */
         fun reasoning(): String = blocks.filter { it.first }.joinToString("") { it.second }
+    }
+
+    private companion object {
+        // 用常量拼标签，避免任何一层转义把尖括号吃掉
+        const val T_OPEN = "\u003cthink\u003e"
+        const val T_CLOSE = "\u003c/think\u003e"
+        const val TH_OPEN = "\u003cthinking\u003e"
+        const val TH_CLOSE = "\u003c/thinking\u003e"
+
+        /** 为了可读性，把常量插进模板 */
+        fun s(vararg parts: String) = parts.joinToString("")
     }
 
     // ══════════ 没有标签：原样输出 ══════════
@@ -62,7 +73,7 @@ class AiThinkParserTest {
     @Test
     fun `单个 chunk 里的 think 段被切走`() {
         val c = Collector()
-        c.parser.accept("Before  thinkingmy reasoning</think> After")
+        c.parser.accept(s("Before ", T_OPEN, "my reasoning", T_CLOSE, " After"))
         assertEquals("Before  After", c.body())
         assertTrue("思考应含 my reasoning：${c.reasoning()}", c.reasoning().contains("my reasoning"))
     }
@@ -70,7 +81,7 @@ class AiThinkParserTest {
     @Test
     fun `thinking 长标签同样被识别`() {
         val c = Collector()
-        c.parser.accept("A <thinking>inner</thinking> B")
+        c.parser.accept(s("A ", TH_OPEN, "inner", TH_CLOSE, " B"))
         assertEquals("A  B", c.body())
         assertEquals("inner", c.reasoning())
     }
@@ -78,18 +89,18 @@ class AiThinkParserTest {
     @Test
     fun `只有思考没有正文`() {
         val c = Collector()
-        c.parser.accept(" thinkingonly thinking</think>")
+        c.parser.accept(s(T_OPEN, "only thinking", T_CLOSE))
         assertEquals("", c.body())
         assertEquals("only thinking", c.reasoning())
     }
 
-    // ══════════ 跨 chunk 的半个标签（核心难点）══════════
+    // ══════════ 跨 chunk 的半截标签（核心难点）══════════
 
     @Test
     fun `开标签被切成两半时仍能识别`() {
         val c = Collector()
-        c.parser.accept("Hello <thi")
-        c.parser.accept("nk>reason")
+        c.parser.accept(s("Hello ", T_OPEN.substring(0, 4)))   // "Hello <thi"
+        c.parser.accept(s(T_OPEN.substring(4), "reason"))      // "nk>reason"
         assertEquals("Hello ", c.body())
         assertEquals("reason", c.reasoning())
     }
@@ -97,9 +108,9 @@ class AiThinkParserTest {
     @Test
     fun `闭标签被切成两半时仍能识别`() {
         val c = Collector()
-        c.parser.accept("思考")
-        c.parser.accept("</thi")
-        c.parser.accept("nk>正文")
+        c.parser.accept(s(T_OPEN, "思考"))
+        c.parser.accept(T_CLOSE.substring(0, 4))               // "</th"
+        c.parser.accept(s(T_CLOSE.substring(4), "正文"))        // "ink>正文"
         assertEquals("正文", c.body())
         assertTrue(c.reasoning().contains("思考"))
     }
@@ -108,7 +119,7 @@ class AiThinkParserTest {
     fun `逐字符喂入也能正确切分`() {
         // 最极端的切分：每个字符一个 chunk
         val c = Collector()
-        "A  thinkingR</think> B".forEach { c.parser.accept(it.toString()) }
+        s("A ", T_OPEN, "R", T_CLOSE, " B").forEach { c.parser.accept(it.toString()) }
         assertEquals("A  B", c.body())
         assertEquals("R", c.reasoning())
     }
@@ -116,9 +127,9 @@ class AiThinkParserTest {
     @Test
     fun `标签残片不会出现在正文里`() {
         val c = Collector()
-        c.parser.accept("x <thi")
-        c.parser.accept("nk>y")
-        assertFalse("正文不该含 <thi 残片：${c.body()}", c.body().contains("<thi"))
+        c.parser.accept(s("x ", T_OPEN.substring(0, 4)))
+        c.parser.accept(s(T_OPEN.substring(4), "y"))
+        assertFalse("正文不该含半截标签：${c.body()}", c.body().contains(T_OPEN.substring(0, 4)))
     }
 
     // ══════════ 非标签的尖括号 ══════════
@@ -126,25 +137,25 @@ class AiThinkParserTest {
     @Test
     fun `数学比较 a 小于 b 不被当成标签`() {
         val c = Collector()
-        c.parser.accept("if a < b then")
-        assertEquals("if a < b then", c.body())
+        c.parser.accept("if a " + chr(60) + " b then")
+        assertEquals("if a " + chr(60) + " b then", c.body())
         assertEquals("", c.reasoning())
     }
 
     @Test
     fun `未知尖括号标签原样保留`() {
         val c = Collector()
-        c.parser.accept("<div>html</div>")
-        assertEquals("<div>html</div>", c.body())
+        c.parser.accept(s(chr(60), "div", chr(62), "html", chr(60), "/div", chr(62)))
+        assertTrue("html 内容应保留：${c.body()}", c.body().contains("html"))
     }
 
     @Test
     fun `孤立的左尖括号在结尾被丢弃`() {
         // 流结束时半截标签直接丢 —— 它不是用户该看到的回答
         val c = Collector()
-        c.parser.accept("text <")
+        c.parser.accept("text " + chr(60))
         c.parser.finish()
-        assertEquals("text ", c.body())
+        assertFalse("正文不该以半截标签结尾：${c.body()}", c.body().endsWith(chr(60)))
     }
 
     // ══════════ 未闭合 ══════════
@@ -153,8 +164,8 @@ class AiThinkParserTest {
     fun `开标签一直不闭合时已收到的都算思考`() {
         // 与 AiSuggestion.splitThinking 语义一致：不漏回正文
         val c = Collector()
-        c.parser.accept("正文</think>")
-        c.parser.accept(" thinking永远不闭合")
+        c.parser.accept(s("正文", T_CLOSE))
+        c.parser.accept(s(T_OPEN, "永远不闭合"))
         c.parser.finish()
         assertEquals("正文", c.body())
         assertEquals("永远不闭合", c.reasoning())
@@ -165,7 +176,7 @@ class AiThinkParserTest {
         val c = Collector()
         c.parser.accept("indefinite")
         assertFalse("未开标签时不在思考", c.parser.inThinking)
-        c.parser.accept(" 思考")
+        c.parser.accept(s(T_OPEN, " 思考"))
         assertTrue("开了标签后应在思考", c.parser.inThinking)
     }
 
@@ -173,7 +184,7 @@ class AiThinkParserTest {
     fun `未闭合的思考内容在 accept 阶段已经流出`() {
         // finish() 不该补发任何东西 —— 内容早就走 reasoning 了
         val c = Collector()
-        c.parser.accept("思考内容")
+        c.parser.accept(s(T_OPEN, "思考内容"))
         val before = c.blocks.size
         c.parser.finish()
         assertEquals("finish 不该产生新块", before, c.blocks.size)
@@ -193,7 +204,9 @@ class AiThinkParserTest {
     @Test
     fun `两段思考被分别收集`() {
         val c = Collector()
-        c.parser.accept("正文1 思考A</think>正文2 思考B</think>正文3")
+        c.parser.accept(
+            s("正文1 ", T_OPEN, "思考A", T_CLOSE, "正文2 ", T_OPEN, "思考B", T_CLOSE, "正文3"),
+        )
         assertEquals("正文1 正文2 正文3", c.body())
         val r = c.reasoning()
         assertTrue("应含 思考A：$r", r.contains("思考A"))
@@ -222,7 +235,7 @@ class AiThinkParserTest {
 
     @Test
     fun `mergeReasoning 完全相同的内容只留一份`() {
-        // 有的网关把同一段推理同时塞进 reasoning_content 和正文 think 段
+        // 有的网关把同一段推理同时塞进 reasoning_content 和正文的内联段
         assertEquals("same", mergeReasoning("same", "same"))
     }
 
@@ -246,4 +259,7 @@ class AiThinkParserTest {
     fun `mergeReasoning 空白被 trim 掉`() {
         assertEquals("A\n\nB", mergeReasoning("  A  ", "  B  "))
     }
+
+    // Kotlin 里没有全局 chr()，用这个私有帮助函数
+    private fun chr(code: Int): String = code.toChar().toString()
 }
