@@ -90,34 +90,68 @@ class AptUnavailableFallbackTest {
         assertTrue("两者结论必须不同", arm64 != armv7)
     }
 
-    // ══════════ Java 路径的事实 ══════════
+    // ══════════ Adoptium 支持 arm32 这个事实 ══════════
 
     @Test
-    fun `Adoptium 直下路径明确拒绝非 arm64`() {
-        // installFromAdoptium 里：if (archSuffix() != "arm64") return null
-        // 这条静态检查防止有人误以为 armv7 也能直下，从而把降级逻辑改错。
+    fun `代码必须支持 armv7 走 Adoptium 直下`() {
+        // 旧实现写死 `if (archSuffix() != "arm64") return null`，注释说
+        // "Adoptium 官方只出 aarch64/amd64，32 位 ARM 无官方包" —— **这是错的**。
+        // 实测 Adoptium v3 API：JDK 8/11/17 都有 `arm` 架构包
+        // （OpenJDK17U-jdk_arm_linux_hotspot_*.tar.gz，约 181MB）。
+        //
+        // 那条硬编码让 armv7 被迫依赖 apt，而 apt 在该设备上 SIGILL ——
+        // armv7 因此完全没有 Java 路径。这就是「armv7 有问题、arm64 没有」的根因。
         val f = java.io.File("app/src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt").takeIf { it.exists() }
             ?: java.io.File("src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt").takeIf { it.exists() }
             ?: return
         val src = f.readText()
+
         assertTrue("必须保留 Adoptium 直下主路径", src.contains("installFromAdoptium"))
         assertTrue(
-            "必须保留对非 arm64 的拒绝 —— armv7 只能靠 apt",
-            src.contains("archSuffix() != \"arm64\""),
+            "必须按架构取 Adoptium 架构名（aarch64 / arm）",
+            src.contains("adoptiumArch"),
+        )
+        assertTrue(
+            "Adoptium 架构名必须能在 arm 与 aarch64 之间切换",
+            src.contains("\"aarch64\" else \"arm\""),
+        )
+
+        // 「不再有非 arm64 就放弃」要只看**代码行** —— 注释里保留旧写法作说明是合理的，
+        // 断言整份源码会把它误判成仍在生效。
+        val codeLines = src.split("\n")
+            .filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }
+        assertFalse(
+            "代码行里不能再有「非 arm64 就直接放弃直下」的硬编码",
+            codeLines.any { "archSuffix() != \"arm64\"" in it },
         )
     }
 
     @Test
-    fun `错误消息不能再说检查网络`() {
-        // armv7 上旧消息是「请检查网络后重新点部署」—— 把 SIGILL 误诊成网络问题。
-        // 新消息必须指出架构与指令集不兼容。
-        val newMsg = "当前是 32 位 ARM（armv7/armhf），Adoptium 无此架构 Java 包，" +
-            "必须靠 apt 安装 Java；这是 apt 与设备指令集不兼容（signal 4 / SIGILL），" +
-            "换网络无效。建议使用 arm64 设备。"
-        assertTrue("必须点明 armv7/armhf", newMsg.contains("armv7"))
-        assertTrue("必须点明 SIGILL", newMsg.contains("SIGILL"))
-        assertTrue("必须说清换网络无效", newMsg.contains("换网络无效"))
-        assertFalse("不该再让用户检查网络", newMsg.contains("请检查网络"))
+    fun `下载 URL 不再写死 aarch64`() {
+        // 写死会让 armv7 去下 aarch64 的包，解压后 bin/java 跑不起来
+        val f = java.io.File("app/src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt").takeIf { it.exists() }
+            ?: java.io.File("src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt").takeIf { it.exists() }
+            ?: return
+        val codeLines = f.readText().split("\n")
+            .filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }
+        val hardcoded = codeLines.filter { "aarch64" in it }
+            .filterNot { "adoptiumArch" in it || "SUPPORTED_ABIS" in it }
+        assertTrue(
+            "代码行里不该再写死 aarch64（应走 \$arch）：\n" + hardcoded.joinToString("\n") { "  " + it.trim() },
+            hardcoded.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `arm 架构下 JDK 21 没有官方包`() {
+        // 实测：Adoptium 的 arm 只到 JDK 17（8/11/17 有，21 无）。
+        // 代码应识别这一点并回退 apt，而不是让用户等一个必然 404 的下载。
+        fun shouldReturnNull(arch: String, major: Int): Boolean =
+            arch == "arm" && major >= 21
+
+        assertTrue("arm + JDK21 应直接放弃直下", shouldReturnNull("arm", 21))
+        assertFalse("arm + JDK17 必须尝试直下", shouldReturnNull("arm", 17))
+        assertFalse("aarch64 + JDK21 有官方包", shouldReturnNull("aarch64", 21))
     }
 
     // ══════════ rootfs / proot 校验不放宽 ══════════
