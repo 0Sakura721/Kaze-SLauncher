@@ -11,51 +11,64 @@
 
 ---
 
-## [0.11.11] - 2026-12-12
+## [0.11.12] - 2026-12-12
 
-修 v0.11.10 的一个**架构相关判断错误**：apt 失败降级对 armv7 是错的。
+修 armv7 上**完全没有 Java 路径**的根因。这一版取代 v0.11.10 / v0.11.11
+对同一现象的处理。
 
-### 背景
+### 真相
 
-v0.11.10 修了 apt 的 `http` 方法 SIGILL：
+用户反馈：SIGILL 问题**在 armv7 出现，arm64 没有**。
 
+我在 v0.11.10 把它当成网络问题（错），v0.11.11 改成按架构降级（仍不对症）。
+真正的原因是 `installFromAdoptium` 开头的一条硬编码：
+
+```kotlin
+if (archSuffix() != "arm64") return null
+// 注释说：Adoptium 官方只出 aarch64/amd64，32 位 ARM 无官方包
 ```
-E: Method http has died unexpectedly!
-E: Sub-process http received signal 4.
-```
 
-当时把「apt 失败」一律降级为警告，理由是「Java 有 Adoptium 直下路径」。
-**用户指出：这个问题在 armv7 设备出现，arm64 没发现** —— 这条信息推翻了我的假设。
+**这条注释是错的。** 实测 Adoptium v3 API，`arm` 架构确实有官方包：
 
-### 真正的原因
-
-| 架构 | Java 安装路径 | apt 失败的影响 |
+| JDK | 包名 | 大小 |
 |---|---|---|
-| arm64 | Adoptium 直下解压（`installFromAdoptium`）| 不影响 —— 还有路 |
-| **armv7 / armhf** | **只有 apt** —— Adoptium 无 32 位 ARM 包，`installFromAdoptium` 在 `archSuffix() != "arm64"` 时**直接 return null** | **致命 —— 没有任何 Java 路径** |
+| 8 | `OpenJDK8U-jdk_arm_linux_hotspot_8u514b01.tar.gz` | 94.3 MB |
+| 11 | `OpenJDK11U-jdk_arm_linux_hotspot_11.0.33.1_1.tar.gz` | 174.8 MB |
+| 17 | `OpenJDK17U-jdk_arm_linux_hotspot_17.0.21.1_2.tar.gz` | 181.6 MB |
+| 21 | **无**（arm 最高到 17）| — |
 
-所以 v0.11.10 在 armv7 上会把环境标成 READY，但 Java 永远装不上，
-用户卡在更后面、更难懂的一关。而且错误消息说「请检查网络」，
-把指令集不兼容误诊成网络问题。
+后果链条：
+
+```
+硬编码让 armv7 放弃直下
+  → 只剩 apt 一条路
+  → 该设备 apt 的 http 方法 SIGILL（signal 4）
+  → armv7 完全没有 Java 路径
+  → 部署必然失败
+```
+
+而 arm64 有直下路径，所以从未受影响 —— 与用户观察完全一致。
 
 ### Fixed
 
-- **按架构决定能否降级**
-  - arm64：apt 失败 → 警告 + 条目标「跳过」，继续 READY；
-  - armv7：apt 失败 → **明确失败**，错误消息点明
-    「32 位 ARM（armv7/armhf）· Adoptium 无此架构 Java 包 ·
-    apt 与设备指令集不兼容（signal 4 / SIGILL）· 换网络无效 · 建议 arm64 设备」。
-- `ensureAptStage`（重试路径）同样按架构区分。
+- **新增 `adoptiumArch()`**：arm64 → `aarch64`，armv7 → `arm`。
+- **去掉「非 arm64 就放弃直下」的拦截**；只对 `arm` + `JDK 21+` 回退 apt
+  （那是真的没有官方包）。
+- **5 处写死的 `aarch64` 改为 `$arch`**：Adoptium API 的 architecture 参数、
+  TUNA / 华为目录页 URL、文件名正则、官方 binary 直链。
+- 解压逻辑本就通用（找含 `bin/java` 的子目录），arm 包同样适用。
 
 ### Tests
 
-`AptUnavailableFallbackTest`（9 例）改为按架构的语义，并加静态检查：
-`installFromAdoptium` 对非 arm64 的拒绝逻辑必须保留 —— 那是 armv7 只能靠 apt 的根据。
+`AptUnavailableFallbackTest` 改为验证「armv7 必须能走直下」，并加静态检查：
+代码行里不得再写死 `aarch64`、不得再有 `archSuffix() != "arm64"` 的早退。
 
 ### Notes
 
-- 这一轮的价值在于**用户的补充信息**：没有「armv7 才有」这条，
-  我会一直按 arm64 的模型推理。
+- 前两版都在「apt 失败之后怎么办」上打转，没有质疑「为什么 armv7 只有 apt」。
+  **用户的补充信息（armv7 才有）** 是找到根因的关键。
+- 上一版加的「armv7 上 apt 失败则明确报错」仍然保留 ——
+  作为直下也失败时的最后兜底，错误信息不会再误导成网络问题。
 - **累计：主代码 148 文件，测试 123 文件。**
 
 ---
