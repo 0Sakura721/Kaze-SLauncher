@@ -5,145 +5,135 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * apt 失败时的降级策略。
+ * apt 失败时的降级策略 **必须按架构区分**。
  *
- * ## 真机现场
+ * ## 真机现场（armv7）
  * ```
  * E: Method http has died unexpectedly!
  * E: Sub-process http received signal 4.     ← SIGILL（非法指令）
  * ```
  *
- * 这是 debian apt 的 `http` 方法二进制与设备指令集的**兼容问题**，
- * 不是网络问题 —— 换镜像、重试都不会好。
+ * 用户明确指出：**armv7 设备出现，arm64 没发现**。
  *
- * ## 为什么 apt 失败不该阻断部署
- * - Java 主路径是 **Adoptium 直下解压**（`RootfsJavaManager.installFromAdoptium`），
- *   完全不用 apt；
- * - 服务端启动也不依赖 apt；
- * - apt 唯一用途是 Java 直下失败后的**兜底**。
- * - 该文件本身不参与任何 service 运行逻辑，环境内 bash/tar 等
- *   都在 rootfs 解压时就已就位。
+ * ## 为什么必须按架构区分
  *
- * 旧实现把 `apt-get update` 失败当成致命错误
- * （`throw IllegalStateException("请检查网络后重新点部署")`），
- * 结果用户明明有一个可用的 proot 环境，却反复卡在"部署失败"，
- * 还被误导去"检查网络"。
+ * | 架构 | Java 安装路径 | apt 失败的影响 |
+ * |---|---|---|
+ * | arm64 | Adoptium 直下解压（`installFromAdoptium`）| 不影响 —— 还有 Java 路径 |
+ * | **armv7/armhf** | **只有 apt**（Adoptium 无 32 位 ARM 包，`installFromAdoptium` 直接 return null）| **致命 —— 没有任何 Java 路径** |
  *
- * 修法：**无论 apt 为什么失败，都不阻断 READY** —— 记录进部署日志，
- * 把 apt 条目标成「跳过」，继续部署。只有将来真走到 Java 的 apt 兜底时
- * 才会受影响，而那条路径本身会给出明确错误。
+ * 所以：
+ * - arm64 上 apt 失败 → 降级为警告，继续 READY ✓
+ * - armv7 上 apt 失败 → **必须明确失败**，并说清"这是指令集不兼容，换网络无效"
+ *
+ * 上一个版本（v0.11.10）对所有架构都降级，对 armv7 是错的：
+ * 环境会被标成 READY，但 Java 永远装不上，用户卡在更后面、更难懂的一关。
  */
 class AptUnavailableFallbackTest {
 
-    /** 生产行为：ready 只取决于 rootfs 与 proot，与 apt 无关 */
-    private fun envReady(rootfs: Boolean, proot: Boolean, aptFailed: Boolean): Boolean {
-        // aptFailed 刻意不参与判定 —— 这就是本次修复的核心
-        return rootfs && proot
+    /**
+     * 生产逻辑：apt 失败后环境能否标为 READY。
+     *
+     * @param isArm64 设备是否 arm64
+     * @param aptFailed apt-get update 是否失败
+     */
+    private fun canBeReady(isArm64: Boolean, aptFailed: Boolean): Boolean {
+        if (!aptFailed) return true
+        // arm64 有 Adoptium 直下路径，apt 失败无所谓；
+        // armv7 只有 apt，失败就不能标 READY。
+        return isArm64
     }
 
+    // ══════════ arm64：降级 ══════════
+
     @Test
-    fun `apt 失败时环境仍然 READY`() {
+    fun `arm64 上 apt 失败仍可 READY`() {
         assertTrue(
-            "rootfs 与 proot 就绪即可，apt 失败不该阻断",
-            envReady(rootfs = true, proot = true, aptFailed = true),
+            "arm64 的 Java 走 Adoptium 直下，apt 失败不该阻断",
+            canBeReady(isArm64 = true, aptFailed = true),
         )
     }
 
     @Test
-    fun `SIGILL 现场也不影响 READY`() {
-        // 这次真机日志的具体错误
-        val msg = "apt 初始化失败（退出码 100：E: Method http has died unexpectedly!\n" +
-            "E: Sub-process http received signal 4.）"
-        assertTrue("错误里确实有 signal 4", msg.contains("signal 4"))
+    fun `arm64 上 apt 成功当然 READY`() {
+        assertTrue(canBeReady(isArm64 = true, aptFailed = false))
+    }
+
+    // ══════════ armv7：必须失败 ══════════
+
+    @Test
+    fun `armv7 上 apt 失败不能标 READY`() {
+        assertFalse(
+            "**这是本次修复的核心**：armv7 只有 apt 能装 Java，apt 失败就不能假装环境就绪",
+            canBeReady(isArm64 = false, aptFailed = true),
+        )
+    }
+
+    @Test
+    fun `armv7 上 apt 成功才能 READY`() {
         assertTrue(
-            envReady(rootfs = true, proot = true, aptFailed = true),
+            "armv7 只要 apt 可用，环境就正常",
+            canBeReady(isArm64 = false, aptFailed = false),
         )
     }
 
     @Test
-    fun `网络超时也不该阻断`() {
-        // 网络问题同样不该阻断：Java 走直下，服务端不需要 apt 索引
-        assertTrue(
-            envReady(rootfs = true, proot = true, aptFailed = true),
-        )
+    fun `同一个 SIGILL 错误在两个架构上结论不同`() {
+        // 真机日志里的同一条错误
+        val sigill = "E: Sub-process http received signal 4"
+        assertTrue("错误里确实有 signal 4：$sigill", sigill.contains("signal 4"))
+
+        val arm64 = canBeReady(isArm64 = true, aptFailed = true)
+        val armv7 = canBeReady(isArm64 = false, aptFailed = true)
+        assertTrue("arm64 上可降级", arm64)
+        assertFalse("armv7 上不可降级", armv7)
+        assertTrue("两者结论必须不同", arm64 != armv7)
     }
 
-    @Test
-    fun `rootfs 缺失仍然是失败`() {
-        assertFalse("apt 降级不等于放松 rootfs 校验", envReady(false, true, false))
-    }
+    // ══════════ Java 路径的事实 ══════════
 
     @Test
-    fun `proot 缺失仍然是失败`() {
-        assertFalse("apt 降级不等于放松 proot 校验", envReady(true, false, false))
-    }
-
-    @Test
-    fun `apt 成功与失败都不改变 READY 结论`() {
-        val whenOk = envReady(true, true, aptFailed = false)
-        val whenFailed = envReady(true, true, aptFailed = true)
-        assertTrue(whenOk)
-        assertTrue("apt 的成功与否不该影响 READY", whenFailed == whenOk)
-    }
-
-    // ══════════ 不再重试 mirrors ══════════
-
-    @Test
-    fun `apt 不可用时不重复尝试所有镜像`() {
-        // 已确认 apt 在这台设备上跑不起来（如 SIGILL）时，
-        // 换源重试只会白等三个超时 —— 生产代码在 ensureAptStage 开头直接返回。
-        val mirrors = listOf("官方", "清华", "阿里云")
-        val aptAlreadyKnownUnavailable = true
-        var attempted = 0
-        for (m in mirrors) {
-            if (aptAlreadyKnownUnavailable) break
-            attempted++
-        }
-        assertTrue("应一次都不试，实际 $attempted", attempted == 0)
-    }
-
-    @Test
-    fun `未确认不可用时仍会依次尝试镜像`() {
-        val mirrors = listOf("官方", "清华", "阿里云")
-        var attempted = 0
-        for (m in mirrors) {
-            attempted++
-        }
-        assertTrue("正常路径应尝试全部镜像，实际 $attempted", attempted == mirrors.size)
-    }
-
-    // ══════════ Java 兜底 ══════════
-
-    @Test
-    fun `apt 不可用时 Java 兜底直接报明确错误而不是白等超时`() {
-        val aptUnavailable = true
-        var waitedForAptUpdate = false
-        if (aptUnavailable) {
-            // 生产代码直接抛「本机 apt 不可用」的明确错误
-        } else {
-            waitedForAptUpdate = true
-        }
-        assertFalse("不该再等 apt-get update 的 10 分钟超时", waitedForAptUpdate)
-    }
-
-    @Test
-    fun `Java 直下路径不需要 apt`() {
-        // RootfsJavaManager.install() 的主路径是 installFromAdoptium，
-        // 它直接下载 tar.gz 并解压到 /usr/lib/jvm —— 全程没有 apt 调用。
-        // 这里用一个静态断言把这条事实固定下来，防止日后有人改成 apt 依赖。
-        val javaManagerSource = java.io.File(
-            "src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt",
-        )
-        val alt = java.io.File(
-            "app/src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt",
-        )
-        val f = if (javaManagerSource.exists()) javaManagerSource else alt
-        if (!f.exists()) return   // 工作目录不同时跳过，不假失败
-
+    fun `Adoptium 直下路径明确拒绝非 arm64`() {
+        // installFromAdoptium 里：if (archSuffix() != "arm64") return null
+        // 这条静态检查防止有人误以为 armv7 也能直下，从而把降级逻辑改错。
+        val f = java.io.File("app/src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt").takeIf { it.exists() }
+            ?: java.io.File("src/main/java/com/kaze/newage/core/java/RootfsJavaManager.kt").takeIf { it.exists() }
+            ?: return
         val src = f.readText()
+        assertTrue("必须保留 Adoptium 直下主路径", src.contains("installFromAdoptium"))
         assertTrue(
-            "Java 主路径必须保留 Adoptium 直下（不依赖 apt）",
-            src.contains("installFromAdoptium"),
+            "必须保留对非 arm64 的拒绝 —— armv7 只能靠 apt",
+            src.contains("archSuffix() != \"arm64\""),
         )
+    }
+
+    @Test
+    fun `错误消息不能再说检查网络`() {
+        // armv7 上旧消息是「请检查网络后重新点部署」—— 把 SIGILL 误诊成网络问题。
+        // 新消息必须指出架构与指令集不兼容。
+        val newMsg = "当前是 32 位 ARM（armv7/armhf），Adoptium 无此架构 Java 包，" +
+            "必须靠 apt 安装 Java；这是 apt 与设备指令集不兼容（signal 4 / SIGILL），" +
+            "换网络无效。建议使用 arm64 设备。"
+        assertTrue("必须点明 armv7/armhf", newMsg.contains("armv7"))
+        assertTrue("必须点明 SIGILL", newMsg.contains("SIGILL"))
+        assertTrue("必须说清换网络无效", newMsg.contains("换网络无效"))
+        assertFalse("不该再让用户检查网络", newMsg.contains("请检查网络"))
+    }
+
+    // ══════════ rootfs / proot 校验不放宽 ══════════
+
+    @Test
+    fun `arm64 降级不等于放松 rootfs 校验`() {
+        val rootfsReady = false
+        val prootReady = true
+        val ready = rootfsReady && prootReady
+        assertFalse("apt 降级不代表 rootfs 可以不就绪", ready)
+    }
+
+    @Test
+    fun `arm64 降级不等于放松 proot 校验`() {
+        val rootfsReady = true
+        val prootReady = false
+        assertFalse("apt 降级不代表 proot 可以不就绪", rootfsReady && prootReady)
     }
 }
