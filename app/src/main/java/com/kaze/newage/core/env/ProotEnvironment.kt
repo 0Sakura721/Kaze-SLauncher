@@ -719,24 +719,44 @@ class ProotEnvironment(
             File(rootfsDir, ".l2s").mkdirs()
             File(rootfsDir, "sys/.empty").mkdirs()
 
-            // 阶段 3：apt 初始化
+            // 阶段 3：apt 初始化（**非阻塞**）
+            //
+            // apt-get update 在这类设备上会失败：
+            //   E: Method http has died unexpectedly!
+            //   E: Sub-process http received signal 4.     ← SIGILL（非法指令）
+            // 这是 debian apt 的 http 方法二进制与设备的指令集兼容问题，
+            // **不是网络问题，换镜像也修不好**。
+            //
+            // 关键事实：本项目装 Java 的**主路径是 Adoptium 直下解压**
+            // （RootfsJavaManager.installFromAdoptium），完全不需要 apt；
+            // apt 只是失败后的兜底。服务端启动也完全不依赖 apt。
+            //
+            // 旧实现在这里 `throw IllegalStateException`，于是：
+            //   - 明明 rootfs 已解压、proot 可用、Java 能直装，
+            //   - 用户却卡在"环境部署失败"，反复点部署反复失败，
+            //   - 而且提示"请检查网络"——把设备兼容问题误诊成网络问题。
+            //
+            // 现在降级为警告：记进部署日志与 apt 状态，继续把环境标为 READY。
+            // 用户能正常部署、装 Java、启动服务端；只有将来真用到 apt 兜底时
+            // 才会受影响，而那条路径本身会给出明确错误。
             log(">>> 阶段 3/3：初始化 apt 包管理器")
             _items.value = _items.value.map { if (it.id == "rootfs") it.copy(done = true, phase = "") else it } +
                 SetupItem("apt", "apt 包管理器", "更新软件源索引", phase = "初始化中")
             setupAptSources()
             val aptRes = runCommand("apt-get update -qq")
             if (aptRes.isFailure) {
-                // 不能静默继续：没有 apt 索引，后续 `apt-get install` 装 Java 必然失败，
-                // 而用户看到的却是"环境已就绪"，只能对着一个装不上 Java 的环境反复重试。
-                // 明确报错即可——联网后再点一次「部署」，会走 ensureAptStage 把这一步补上。
-                throw IllegalStateException(
-                    "apt 初始化失败（${aptRes.exceptionOrNull()?.message ?: "未知错误"}）。" +
-                        "请检查网络后重新点「部署」，已解压的环境不会重复下载。"
-                )
+                val why = aptRes.exceptionOrNull()?.message ?: "未知错误"
+                _aptUnavailable = true
+                appendEnvLog("⚠ apt 初始化失败（$why）；不影响部署：Java 走直下安装，服务端不依赖 apt")
+                updateItem("apt") { item ->
+                    item.copy(done = true, phase = "跳过（设备不兼容）")
+                }
+                log("  ⚠ apt 跳过（$why）；Java 将走直下安装，不影响启动服务端")
+            } else {
+                markAptInitialized()
+                updateItem("apt") { item -> item.copy(done = true, phase = "") }
+                log("  ✓ apt 就绪")
             }
-            markAptInitialized()
-            updateItem("apt") { item -> item.copy(done = true, phase = "") }
-            log("  ✓ apt 就绪")
 
             _items.value = _items.value.map { it.copy(done = true, phase = "") }
             _state.value = State.READY
@@ -1268,6 +1288,17 @@ class ProotEnvironment(
         )
     }
 
+    /**
+     * apt 是否因设备兼容性（如 `http` 方法 SIGILL）不可用。
+     *
+     * 与 [aptInitialized] 区分：那个表示"索引已就绪"，这个表示"这台设备上 apt 根本跑不了"。
+     * 后者不该阻断部署，但要记下来 —— Java 安装的 apt 兜底看到它会直接跳过，
+     * 不浪费用户 15 分钟去等一个注定失败的命令。
+     */
+    @Volatile
+    private var _aptUnavailable = false
+    val aptUnavailable: Boolean get() = _aptUnavailable
+
     /** apt 阶段（写源 + apt-get update）是否已完成；老安装没有该标记，视为未完成（重跑一次很便宜） */
     private fun aptInitialized(): Boolean = runCatching { File(linuxDir, ".apt-initialized").exists() }.getOrDefault(false)
 
@@ -1284,6 +1315,12 @@ class ProotEnvironment(
      */
     private suspend fun ensureAptStage(onProgress: (Float, String) -> Unit) {
         if (aptInitialized()) return
+        // apt 在这台设备上根本跑不起来（如 http 方法 SIGILL）时不再重试：
+        // 换镜像解决不了指令集问题，只会白等三个超时。
+        if (_aptUnavailable) {
+            onProgress(1f, "环境已就绪（apt 不可用，Java 走直下安装）")
+            return
+        }
         onProgress(0.92f, "补齐 apt 初始化…")
         runCatching { setupAptSources() }
         // 先试主源；主源在部分地区（尤其国内）超时是常态，失败就换镜像重试一次。
@@ -1303,12 +1340,14 @@ class ProotEnvironment(
             }
             last = res.exceptionOrNull()
         }
+        // **apt 失败不阻断**：Java 主路径是 Adoptium 直下解压，服务端也不依赖 apt。
+        // 只有 apt 兜底装 Java 时才会受影响，而那条路径自己会报错。
+        // 旧实现在这里 recordSetupFailure → State.ERROR，于是设备兼容性问题
+        // 被误诊成"环境部署失败 + 请检查网络"，用户反复重试都过不去。
+        _aptUnavailable = true
         val why = last?.message?.takeIf { it.isNotBlank() } ?: "未知错误"
-        recordSetupFailure(
-            reason = "apt 初始化失败（所有镜像都试过了）：$why",
-            detail = last?.stackTraceToString()?.lineSequence()?.take(6)?.joinToString("\n"),
-        )
-        onProgress(0f, "apt 初始化失败：$why")
+        appendEnvLog("⚠ apt 初始化失败（$why）；不影响部署：Java 走直下安装")
+        onProgress(1f, "环境已就绪（apt 跳过：设备不兼容）")
     }
 
     /**

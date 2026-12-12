@@ -78,7 +78,14 @@ class RootfsJavaManager(private val env: ProotEnvironment) : JavaManager {
         }
         if (shouldCancel()) throw InterruptedException("安装已取消")
 
-        // 回退：apt 安装
+        // 回退：apt 安装。若 apt 在设备上已确认不可用（如 http 方法 SIGILL），
+        // 直接跳过 —— 否则会白等 `apt-get update` 的 10 分钟超时。
+        if (env is com.kaze.newage.core.env.ProotEnvironment && env.aptUnavailable) {
+            throw RuntimeException(
+                "Java $majorVersion 直下安装失败，且本机 apt 不可用（设备指令集不兼容）。" +
+                    "请换一个 JDK 版本重试，或检查直下安装失败的网络原因。"
+            )
+        }
         onProgress(0.35f, "直接下载失败，回退 apt 安装 Java $majorVersion（约 100MB）…")
         if (shouldCancel()) throw InterruptedException("安装已取消")
         val probe = env.runCommand("command -v apt-get", timeoutMs = 30_000)
