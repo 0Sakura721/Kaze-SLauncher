@@ -111,13 +111,18 @@ class AptUnavailableFallbackTest {
             "必须按架构取 Adoptium 架构名（aarch64 / arm）",
             src.contains("adoptiumArch"),
         )
-        assertFalse(
-            "不能再有「非 arm64 就直接放弃直下」的硬编码",
-            src.contains("archSuffix() != \"arm64\")"),
-        )
         assertTrue(
             "Adoptium 架构名必须能在 arm 与 aarch64 之间切换",
             src.contains("\"aarch64\" else \"arm\""),
+        )
+
+        // 「不再有非 arm64 就放弃」要只看**代码行** —— 注释里保留旧写法作说明是合理的，
+        // 断言整份源码会把它误判成仍在生效。
+        val codeLines = src.split("\n")
+            .filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }
+        assertFalse(
+            "代码行里不能再有「非 arm64 就直接放弃直下」的硬编码",
+            codeLines.any { "archSuffix() != \"arm64\"" in it },
         )
     }
 
