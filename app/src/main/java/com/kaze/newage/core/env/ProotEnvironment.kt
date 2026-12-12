@@ -719,26 +719,27 @@ class ProotEnvironment(
             File(rootfsDir, ".l2s").mkdirs()
             File(rootfsDir, "sys/.empty").mkdirs()
 
-            // 阶段 3：apt 初始化（**非阻塞**）
+            // 阶段 3：apt 初始化（**按架构决定能否降级**）
             //
             // apt-get update 在这类设备上会失败：
             //   E: Method http has died unexpectedly!
             //   E: Sub-process http received signal 4.     ← SIGILL（非法指令）
-            // 这是 debian apt 的 http 方法二进制与设备的指令集兼容问题，
+            // 这是 debian apt 的 http 方法二进制与设备/架构的指令集兼容问题，
             // **不是网络问题，换镜像也修不好**。
             //
-            // 关键事实：本项目装 Java 的**主路径是 Adoptium 直下解压**
-            // （RootfsJavaManager.installFromAdoptium），完全不需要 apt；
-            // apt 只是失败后的兜底。服务端启动也完全不依赖 apt。
+            // ## 关键：能否降级取决于"Java 还有没有别的路"
             //
-            // 旧实现在这里 `throw IllegalStateException`，于是：
-            //   - 明明 rootfs 已解压、proot 可用、Java 能直装，
-            //   - 用户却卡在"环境部署失败"，反复点部署反复失败，
-            //   - 而且提示"请检查网络"——把设备兼容问题误诊成网络问题。
+            // - **arm64**：Java 主路径是 Adoptium 直下解压（installFromAdoptium），
+            //   完全不用 apt；apt 只是兜底。服务端启动也不依赖 apt。
+            //   → apt 失败**降级为警告**，继续 READY。
             //
-            // 现在降级为警告：记进部署日志与 apt 状态，继续把环境标为 READY。
-            // 用户能正常部署、装 Java、启动服务端；只有将来真用到 apt 兜底时
-            // 才会受影响，而那条路径本身会给出明确错误。
+            // - **armv7 / armhf**：Adoptium 官方**没有 32 位 ARM 包**，
+            //   installFromAdoptium 在 archSuffix() != "arm64" 时直接返回 null ——
+            //   **这个架构下 Java 只能靠 apt 装**。
+            //   → apt 失败意味着"这个设备装不了 Java、跑不了服务端"，
+            //     必须明确失败，而不是标成 READY 让用户卡在下一关。
+            //
+            // 真机反馈正是 armv7 上出现、arm64 没出现 —— 与上面的分析一致。
             log(">>> 阶段 3/3：初始化 apt 包管理器")
             _items.value = _items.value.map { if (it.id == "rootfs") it.copy(done = true, phase = "") else it } +
                 SetupItem("apt", "apt 包管理器", "更新软件源索引", phase = "初始化中")
@@ -747,11 +748,21 @@ class ProotEnvironment(
             if (aptRes.isFailure) {
                 val why = aptRes.exceptionOrNull()?.message ?: "未知错误"
                 _aptUnavailable = true
-                appendEnvLog("⚠ apt 初始化失败（$why）；不影响部署：Java 走直下安装，服务端不依赖 apt")
-                updateItem("apt") { item ->
-                    item.copy(done = true, phase = "跳过（设备不兼容）")
+                if (isAarch64) {
+                    // arm64：Java 走 Adoptium 直下，apt 失败不阻断
+                    appendEnvLog("⚠ apt 初始化失败（$why）；不影响本架构：Java 走 Adoptium 直下安装，服务端不依赖 apt")
+                    updateItem("apt") { item -> item.copy(done = true, phase = "跳过（本架构不需要）") }
+                    log("  ⚠ apt 跳过（$why）；本架构 Java 走直下安装，不影响启动服务端")
+                } else {
+                    // armv7/armhf：apt 是 Java 的唯一路径，失败必须说清楚
+                    val msg = "apt 初始化失败（$why）。" +
+                        "当前设备是 32 位 ARM（armv7/armhf）：Adoptium 没有该架构的 Java 包，" +
+                        "必须先让 apt 可用才能安装 Java。这是 apt 与本设备指令集不兼容（signal 4 / SIGILL），" +
+                        "换网络或镜像无法解决。建议使用 arm64 设备。"
+                    appendEnvLog("✗ $msg")
+                    recordSetupFailure(reason = msg)
+                    throw IllegalStateException(msg)
                 }
-                log("  ⚠ apt 跳过（$why）；Java 将走直下安装，不影响启动服务端")
             } else {
                 markAptInitialized()
                 updateItem("apt") { item -> item.copy(done = true, phase = "") }
@@ -1318,7 +1329,10 @@ class ProotEnvironment(
         // apt 在这台设备上根本跑不起来（如 http 方法 SIGILL）时不再重试：
         // 换镜像解决不了指令集问题，只会白等三个超时。
         if (_aptUnavailable) {
-            onProgress(1f, "环境已就绪（apt 不可用，Java 走直下安装）")
+            // arm64：Java 直下可用，直接返回 READY 没问题；
+            // armv7：正常流程在阶段 3 就已经 throw 了，走不到这里（除非用户手动改了状态）。
+            onProgress(1f, if (isAarch64) "环境已就绪（apt 不可用，Java 走直下安装）"
+            else "环境已就绪（apt 曾失败，armv7 需要 apt 装 Java）")
             return
         }
         onProgress(0.92f, "补齐 apt 初始化…")
@@ -1340,14 +1354,21 @@ class ProotEnvironment(
             }
             last = res.exceptionOrNull()
         }
-        // **apt 失败不阻断**：Java 主路径是 Adoptium 直下解压，服务端也不依赖 apt。
-        // 只有 apt 兜底装 Java 时才会受影响，而那条路径自己会报错。
-        // 旧实现在这里 recordSetupFailure → State.ERROR，于是设备兼容性问题
-        // 被误诊成"环境部署失败 + 请检查网络"，用户反复重试都过不去。
+        // 能否降级取决于架构：arm64 的 Java 走 Adoptium 直下，apt 失败无所谓；
+        // armv7/armhf 的 Java **只能靠 apt**，apt 失败就意味着跑不了服务端。
         _aptUnavailable = true
         val why = last?.message?.takeIf { it.isNotBlank() } ?: "未知错误"
-        appendEnvLog("⚠ apt 初始化失败（$why）；不影响部署：Java 走直下安装")
-        onProgress(1f, "环境已就绪（apt 跳过：设备不兼容）")
+        if (isAarch64) {
+            appendEnvLog("⚠ apt 初始化失败（$why）；本架构 Java 走 Adoptium 直下，不影响部署")
+            onProgress(1f, "环境已就绪（apt 跳过，本架构不需要）")
+        } else {
+            val msg = "apt 初始化失败（$why）。当前是 32 位 ARM（armv7/armhf），" +
+                "Adoptium 无此架构 Java 包，必须靠 apt 安装 Java；" +
+                "这是 apt 与设备指令集不兼容（signal 4 / SIGILL），换网络无效。建议使用 arm64 设备。"
+            appendEnvLog("✗ $msg")
+            recordSetupFailure(reason = msg)
+            onProgress(0f, msg)
+        }
     }
 
     /**
