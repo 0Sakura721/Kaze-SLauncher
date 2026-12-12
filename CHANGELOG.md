@@ -11,6 +11,49 @@
 
 ---
 
+## [0.12.0] - 2026-12-12
+
+修真机上第一个**环境部署阶段**的失败：apt 的 `http` 方法 SIGILL。
+
+### 现场
+
+```
+E: Method http has died unexpectedly!
+E: Sub-process http received signal 4.    ← SIGILL（非法指令）
+```
+
+这是 debian apt 的 `http` 方法二进制与设备指令集的**兼容问题**，
+**不是网络问题** —— 换镜像、重试都修不好。
+
+### 为什么 apt 失败不该阻断部署
+
+- Java 主路径是 **Adoptium 直下解压**（`installFromAdoptium`），完全不用 apt；
+  apt 只在直下失败时兜底。
+- 服务端启动不依赖 apt；rootfs 解压后 bash/tar 等都已就位。
+
+旧实现把 `apt-get update` 失败当成致命错误，抛
+「请检查网络后重新点部署」 —— 把设备兼容问题误诊成网络问题。
+用户明明有一个可用的 proot 环境，却反复卡在「部署失败」。
+
+### Fixed
+
+1. **主部署流程**：apt 失败 → `_aptUnavailable=true` + 部署日志警告 +
+   条目标记「跳过（设备不兼容）」，**继续把环境标为 READY**。
+2. **`ensureAptStage`（重试路径）**：已确认 apt 不可用时直接返回，
+   不再白等三个镜像的超时；失败同样降级而非 `recordSetupFailure`。
+3. **Java 的 apt 兜底**：`env.aptUnavailable` 时直接抛明确错误，
+   不再白等 `apt-get update` 的 10 分钟超时。
+
+### Tests
+
+新增 `AptUnavailableFallbackTest`（9 例）：apt 失败不影响 READY、
+rootfs/proot 校验不放宽、不再重复试镜像、
+Java 主路径必须保留 Adoptium 直下（静态检查）。
+
+**这是在真机上抓到的第一个部署阶段 bug** —— 之前的版本从未真正走到部署成功。
+
+---
+
 ## [0.11.9] - 2026-12-05
 
 控制台日志的 i18n 补齐 —— 这一块**用户会盯着它排查启动问题**，
