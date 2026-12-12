@@ -139,7 +139,33 @@ class RootfsJavaManager(private val env: ProotEnvironment) : JavaManager {
     }
 
     /**
-     * Adoptium 直连下载 OpenJDK 并解压到 /usr/lib/jvm/java-N-openjdk-arm64。
+     * Adoptium 的架构名。
+     *
+     * - arm64 → `aarch64`
+     * - armv7/armhf → `arm`（**Adoptium 确实出 32 位 ARM 包**）
+     *
+     * ## 为什么这条很重要
+     * 旧实现在 [installFromAdoptium] 开头写死 `if (archSuffix() != "arm64") return null`，
+     * 注释说"Adoptium 官方只出 aarch64/amd64，32 位 ARM 无官方包"。
+     * **这个说法是错的** —— 实测 Adoptium v3 API：
+     *
+     * ```
+     * JDK 8  : OpenJDK8U-jdk_arm_linux_hotspot_8u514b01.tar.gz      94.3 MB
+     * JDK 11 : OpenJDK11U-jdk_arm_linux_hotspot_11.0.33.1_1.tar.gz  174.8 MB
+     * JDK 17 : OpenJDK17U-jdk_arm_linux_hotspot_17.0.21.1_2.tar.gz  181.6 MB
+     * JDK 21 : 无
+     * ```
+     *
+     * 后果：armv7 被迫依赖 apt 装 Java，而该设备上 apt 的 http 方法会 SIGILL
+     * （`Sub-process http received signal 4`）—— 于是 armv7 **完全没有 Java 路径**，
+     * 部署必然失败。这就是用户反馈「armv7 有问题、arm64 没有」的根因。
+     *
+     * 现在让 armv7 也走直下：apt 坏掉不再是死路。
+     */
+    private fun adoptiumArch(): String = if (archSuffix() == "arm64") "aarch64" else "arm"
+
+    /**
+     * Adoptium 直连下载 OpenJDK 并解压到 /usr/lib/jvm/java-N-openjdk-<arch>。
      * 多源探测（GitHub 官方 + TUNA/华为镜像，自动选最快）+ 断点续传 + 断网自动重试。
      * 成功返回 JavaRuntime；失败（含用户取消）返回 null（交给调用方回退 apt）。
      */
@@ -148,10 +174,12 @@ class RootfsJavaManager(private val env: ProotEnvironment) : JavaManager {
         shouldCancel: () -> Boolean,
         onProgress: (Float, String) -> Unit,
     ): JavaRuntime? = withContext(Dispatchers.IO) {
-        if (archSuffix() != "arm64") {
-            // Adoptium 官方只出 aarch64/amd64 等；32 位 ARM 无官方包，TUNA/华为镜像同源。
-            // 直接走 install() 的 apt 兜底（Ubuntu ports 有 openjdk-*-jdk-headless armhf）
-            onProgress(0.05f, "32 位设备：官方包仅 aarch64，改用 apt 安装…")
+        // **不再按架构拦截**：aarch64 与 arm 都有官方包。
+        // 唯一的例外是 JDK 21+ —— Adoptium 没有 32 位 ARM 的 21，
+        // 让它照常去下载，失败后由调用方回退 apt（并给出明确错误）。
+        val arch = adoptiumArch()
+        if (arch == "arm" && majorVersion >= 21) {
+            onProgress(0.05f, "32 位 ARM 没有 JDK $majorVersion 官方包，改用 apt 安装…")
             return@withContext null
         }
         val targetDir = File(env.javaHomeDir, "java-$majorVersion-openjdk-${archSuffix()}")
@@ -185,15 +213,15 @@ class RootfsJavaManager(private val env: ProotEnvironment) : JavaManager {
             // 优先 TUNA 目录页（国内直连稳定、列出镜像上实际存在的版本）；
             // 官方 Adoptium API 在国内可能被墙/超时，仅作补充（拿 GitHub 直链）。
             val api = "https://api.adoptium.net/v3/assets/latest/$majorVersion/hotspot" +
-                "?architecture=aarch64&image_type=jdk&os=linux&vendor=eclipse"
+                "?architecture=$arch&image_type=jdk&os=linux&vendor=eclipse"
             var fileName: String? = null
             var githubLink: String? = null
             fileName = runCatching {
                 val html = Downloader.downloadText(
-                    "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/$majorVersion/jdk/aarch64/linux/",
+                    "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/$majorVersion/jdk/$arch/linux/",
                     timeoutMs = 20_000,
                 )
-                Regex("""OpenJDK\d+U-jdk_aarch64_linux_hotspot_[^"<>]+\.tar\.gz""")
+                Regex("""OpenJDK\d+U-jdk_${arch}_linux_hotspot_[^"<>]+\.tar\.gz""")
                     .find(html)?.value
             }.getOrNull()
             try {
@@ -207,10 +235,10 @@ class RootfsJavaManager(private val env: ProotEnvironment) : JavaManager {
                 // 兜底：华为目录页（格式与 TUNA 不同，仅解析文件名）
                 fileName = runCatching {
                     val html = Downloader.downloadText(
-                        "https://mirrors.huaweicloud.com/adoptium/$majorVersion/jdk/aarch64/linux/",
+                        "https://mirrors.huaweicloud.com/adoptium/$majorVersion/jdk/$arch/linux/",
                         timeoutMs = 15_000,
                     )
-                    Regex("""OpenJDK\d+U-jdk_aarch64_linux_hotspot_[^"<>]+\.tar\.gz""")
+                    Regex("""OpenJDK\d+U-jdk_${arch}_linux_hotspot_[^"<>]+\.tar\.gz""")
                         .find(html)?.value
                 }.getOrNull()
             }
@@ -227,15 +255,15 @@ class RootfsJavaManager(private val env: ProotEnvironment) : JavaManager {
             // 所以顺序只是提示，真正决定的是实测速度 —— 但把已知坏的放最后能少一次无效探测。
             val urls = buildList {
                 if (!fileName.isNullOrBlank()) {
-                    add("https://mirrors.tuna.tsinghua.edu.cn/Adoptium/$majorVersion/jdk/aarch64/linux/$fileName")
+                    add("https://mirrors.tuna.tsinghua.edu.cn/Adoptium/$majorVersion/jdk/$arch/linux/$fileName")
                 }
                 // 官方 API 直链：不依赖文件名猜得对不对，最稳
-                add("https://api.adoptium.net/v3/binary/latest/$majorVersion/ga/linux/aarch64/jdk/hotspot/normal/eclipse")
+                add("https://api.adoptium.net/v3/binary/latest/$majorVersion/ga/linux/$arch/jdk/hotspot/normal/eclipse")
                 if (!githubLink.isNullOrBlank()) {
                     addAll(UpdateChecker.sources(githubLink))   // 镜像在前、直连兜底
                 }
                 if (!fileName.isNullOrBlank()) {
-                    add("https://mirrors.huaweicloud.com/adoptium/$majorVersion/jdk/aarch64/linux/$fileName")
+                    add("https://mirrors.huaweicloud.com/adoptium/$majorVersion/jdk/$arch/linux/$fileName")
                 }
             }.distinct()
 
