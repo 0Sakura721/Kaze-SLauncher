@@ -11,46 +11,52 @@
 
 ---
 
-## [0.11.10] - 2026-12-12
+## [0.11.11] - 2026-12-12
 
-修真机上第一个**环境部署阶段**的失败：apt 的 `http` 方法 SIGILL。
+修 v0.11.10 的一个**架构相关判断错误**：apt 失败降级对 armv7 是错的。
 
-### 现场
+### 背景
+
+v0.11.10 修了 apt 的 `http` 方法 SIGILL：
 
 ```
 E: Method http has died unexpectedly!
-E: Sub-process http received signal 4.    ← SIGILL（非法指令）
+E: Sub-process http received signal 4.
 ```
 
-这是 debian apt 的 `http` 方法二进制与设备指令集的**兼容问题**，
-**不是网络问题** —— 换镜像、重试都修不好。
+当时把「apt 失败」一律降级为警告，理由是「Java 有 Adoptium 直下路径」。
+**用户指出：这个问题在 armv7 设备出现，arm64 没发现** —— 这条信息推翻了我的假设。
 
-### 为什么 apt 失败不该阻断部署
+### 真正的原因
 
-- Java 主路径是 **Adoptium 直下解压**（`installFromAdoptium`），完全不用 apt；
-  apt 只在直下失败时兜底。
-- 服务端启动不依赖 apt；rootfs 解压后 bash/tar 等都已就位。
+| 架构 | Java 安装路径 | apt 失败的影响 |
+|---|---|---|
+| arm64 | Adoptium 直下解压（`installFromAdoptium`）| 不影响 —— 还有路 |
+| **armv7 / armhf** | **只有 apt** —— Adoptium 无 32 位 ARM 包，`installFromAdoptium` 在 `archSuffix() != "arm64"` 时**直接 return null** | **致命 —— 没有任何 Java 路径** |
 
-旧实现把 `apt-get update` 失败当成致命错误，抛
-「请检查网络后重新点部署」 —— 把设备兼容问题误诊成网络问题。
-用户明明有一个可用的 proot 环境，却反复卡在「部署失败」。
+所以 v0.11.10 在 armv7 上会把环境标成 READY，但 Java 永远装不上，
+用户卡在更后面、更难懂的一关。而且错误消息说「请检查网络」，
+把指令集不兼容误诊成网络问题。
 
 ### Fixed
 
-1. **主部署流程**：apt 失败 → `_aptUnavailable=true` + 部署日志警告 +
-   条目标记「跳过（设备不兼容）」，**继续把环境标为 READY**。
-2. **`ensureAptStage`（重试路径）**：已确认 apt 不可用时直接返回，
-   不再白等三个镜像的超时；失败同样降级而非 `recordSetupFailure`。
-3. **Java 的 apt 兜底**：`env.aptUnavailable` 时直接抛明确错误，
-   不再白等 `apt-get update` 的 10 分钟超时。
+- **按架构决定能否降级**
+  - arm64：apt 失败 → 警告 + 条目标「跳过」，继续 READY；
+  - armv7：apt 失败 → **明确失败**，错误消息点明
+    「32 位 ARM（armv7/armhf）· Adoptium 无此架构 Java 包 ·
+    apt 与设备指令集不兼容（signal 4 / SIGILL）· 换网络无效 · 建议 arm64 设备」。
+- `ensureAptStage`（重试路径）同样按架构区分。
 
 ### Tests
 
-新增 `AptUnavailableFallbackTest`（9 例）：apt 失败不影响 READY、
-rootfs/proot 校验不放宽、不再重复试镜像、
-Java 主路径必须保留 Adoptium 直下（静态检查）。
+`AptUnavailableFallbackTest`（9 例）改为按架构的语义，并加静态检查：
+`installFromAdoptium` 对非 arm64 的拒绝逻辑必须保留 —— 那是 armv7 只能靠 apt 的根据。
 
-**这是在真机上抓到的第一个部署阶段 bug** —— 之前的版本从未真正走到部署成功。
+### Notes
+
+- 这一轮的价值在于**用户的补充信息**：没有「armv7 才有」这条，
+  我会一直按 arm64 的模型推理。
+- **累计：主代码 148 文件，测试 123 文件。**
 
 ---
 
