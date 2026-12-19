@@ -46,6 +46,14 @@ fun PreflightDialog(
     fixing: Boolean = false,
     /** 队列里还排着几个实例（>0 时提示用户后面还有） */
     pendingCount: Int = 0,
+    /**
+     * 「不再提示」：关闭启动前体检并直接启动当前实例。
+     *
+     * null = 不显示这个出口（测试/特殊调用保持旧行为）。
+     * 用户在 issue #17 里明确要求这个入口：同一台机器每次点启动都被同一条
+     * 无 jar 提示拦住，只能反复点「仍然启动」。
+     */
+    onNeverAskAgain: (() -> Unit)? = null,
 ) {
     val blockers = issues.filter { it.severity == ServerPreflightCheck.Severity.BLOCKER }
 
@@ -103,6 +111,17 @@ fun PreflightDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+
+                if (onNeverAskAgain != null) {
+                    // 明确写出后果：关闭的是「启动前体检」本身，可在设置里重新打开
+                    TextButton(
+                        onClick = onNeverAskAgain,
+                        enabled = !fixing,
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text(t("不再提示"))
+                    }
                 }
             }
         },

@@ -495,6 +495,19 @@ class SettingsScreen(private val host: ShellHost) : ScreenRoot(host.context) {
         }
 
         // ── 更新：自动检查 + 手动检查（M3 的「后台与更新」核心项） ──
+        // ── 启动前体检（「不再提示」之后就从这里重新打开） ──
+        card.addView(c.splitter())
+        card.addView(
+            c.settingRow(t("启动前体检"), t("启动前检查缺少 jar 等问题并给修复按钮；关闭后直接启动"),
+                TogglePill(c).apply {
+                    setChecked(host.vm.uiPrefs.preflightEnabled.value, animate = false)
+                    onCheckedChange = { v ->
+                        host.vm.uiPrefs.setPreflightEnabled(v)
+                        host.toast(if (v) t("已开启启动前体检") else t("已关闭启动前体检"))
+                    }
+                }),
+        )
+
         card.addView(c.splitter())
         card.addView(
             c.settingRow(t("自动检查更新"), t("启动时检查新版本"),

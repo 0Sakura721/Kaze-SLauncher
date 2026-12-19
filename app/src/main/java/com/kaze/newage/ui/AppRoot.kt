@@ -478,28 +478,37 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     }
                 },
             )
+        }
 
-    // ── 启动前体检弹窗 ──
-    // 只在有阻塞问题时出现：配置没问题的用户完全感知不到这一步。
-    val blocked = preflightState as? PreflightState.Blocked
-    if (blocked != null) {
-        val inst = preflightInstances.firstOrNull { it.id == blocked.instanceId }
-        PreflightDialog(
-            instanceName = blocked.instanceName,
-            issues = blocked.issues,
-            onFix = { fix ->
-                val target = inst ?: return@PreflightDialog
-                viewModel.applyPreflightFix(target, fix)
-            },
-            onStartAnyway = {
-                val target = inst
-                if (target != null) viewModel.startInstanceAnyway(target) else viewModel.dismissPreflight()
-            },
-            onDismiss = { viewModel.dismissPreflight() },
-            fixing = preflightFixing,
-            pendingCount = blocked.pending.size,
-        )
-    }
+        // ── 启动前体检弹窗 ──
+        // 只在有阻塞问题时出现：配置没问题的用户完全感知不到这一步。
+        //
+        // ⚠️ 这一段**必须在** `if (releaseInfo != null && !updateDialogDismissed)` 之外：
+        // 之前它错缩进在「发现新版本」的块里，于是只有恰好弹着更新提示时才会渲染 ——
+        // 平时点启动被体检拦下后界面毫无反应（issue #17：Material 3 主题下「无 jar
+        // 服务器」点了没动静；只有切到岚壳才看得到提示）。
+        val blocked = preflightState as? PreflightState.Blocked
+        if (blocked != null) {
+            val inst = preflightInstances.firstOrNull { it.id == blocked.instanceId }
+            PreflightDialog(
+                instanceName = blocked.instanceName,
+                issues = blocked.issues,
+                onFix = { fix ->
+                    val target = inst ?: return@PreflightDialog
+                    viewModel.applyPreflightFix(target, fix)
+                },
+                onStartAnyway = {
+                    val target = inst
+                    if (target != null) viewModel.startInstanceAnyway(target) else viewModel.dismissPreflight()
+                },
+                onDismiss = { viewModel.dismissPreflight() },
+                fixing = preflightFixing,
+                pendingCount = blocked.pending.size,
+                onNeverAskAgain = {
+                    val target = inst
+                    if (target != null) viewModel.startInstanceAndDisablePreflight(target) else viewModel.disablePreflight()
+                },
+            )
         }
     }
 }

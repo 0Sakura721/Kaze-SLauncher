@@ -1498,5 +1498,14 @@ internal object EnglishStrings {
         "，已摊平目录" to ", folder flattened",
         "，跳过 %s 个" to ", %s skipped",
         "；依赖库齐全" to "; all libraries present",
+        // ── 启动前体检开关（issue #17：不再提示 + 设置里重新打开）──
+        "不再提示" to "Don't ask again",
+        "启动前体检" to "Pre-launch check",
+        "启动前检查缺少 jar、Java 版本、端口冲突等问题并给出修复按钮；关闭后点启动直接运行" to
+            "Checks for missing jar, Java version, port conflicts and more before launch, with one-tap fixes; when off, starting runs directly",
+        "启动前检查缺少 jar 等问题并给修复按钮；关闭后直接启动" to
+            "Checks for missing jar and similar issues with fix buttons; when off, starting runs directly",
+        "已开启启动前体检" to "Pre-launch check enabled",
+        "已关闭启动前体检" to "Pre-launch check disabled",
     )
 }

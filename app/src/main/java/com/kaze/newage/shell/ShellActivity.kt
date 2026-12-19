@@ -161,6 +161,15 @@ class ShellActivity : ComponentActivity() {
         }
         sheet.add(txt(t("修好后再启动，比等它自己退出来快得多。"), Type.micro, ShellTheme.current.ink3))
 
+        // 「不再提示」：关掉启动前体检并直接启动（issue #17 用户要求）。
+        // 放在底部按钮行之外的一行文字按钮 —— Sheet 的主/次按钮位已经被
+        // 「修复 / 仍然启动」占满（没有修复项时是「仍然启动 / 取消」）。
+        sheet.footerText(t("不再提示")) {
+            val target = host.vm.instances.value.firstOrNull { it.id == blocked.instanceId }
+            sheet.dismiss()
+            if (target != null) host.vm.startInstanceAndDisablePreflight(target) else host.vm.disablePreflight()
+        }
+
         // Sheet 只提供一对底部按钮：把**排序后第一条**可修复项接到主按钮，
         // 其余条目以文字列出。修好一条会自动重跑体检，下一条成为新的第一条。
         val firstFix = blockers.firstOrNull { it.fix != null }?.fix

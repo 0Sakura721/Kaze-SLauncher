@@ -867,7 +867,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                 sectionOffsets = sectionOffsets,
             )
             SettingNote(t("服务端运行时会拉起前台服务，退后台不被系统回收。"))
-            M3EConnectedList(count = 4) { index, shape ->
+            M3EConnectedList(count = 5) { index, shape ->
                 when (index) {
                     0 -> M3EListItem(
                         headline = t("电池优化"),
@@ -911,6 +911,20 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                         },
                     )
                     2 -> M3EListItem(
+                        headline = t("启动前体检"),
+                        supporting = t("启动前检查缺少 jar、Java 版本、端口冲突等问题并给出修复按钮；关闭后点启动直接运行"),
+                        leadingIcon = Icons.Filled.Shield,
+                        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = shape,
+                        onClick = { uiPrefs.setPreflightEnabled(!uiPrefs.preflightEnabled.value) },
+                        trailing = {
+                            M3ESwitch(
+                                checked = uiPrefs.preflightEnabled.value,
+                                onCheckedChange = null,
+                            )
+                        },
+                    )
+                    3 -> M3EListItem(
                         headline = t("更新通道"),
                         supporting = updateChannelLabel(uiPrefs.updateChannel.value),
                         leadingIcon = Icons.AutoMirrored.Filled.AltRoute,
@@ -919,7 +933,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                         onClick = { openDialog = SettingsDialog.UpdateChannel },
                         trailing = { RowChevron() },
                     )
-                    3 -> M3EListItem(
+                    4 -> M3EListItem(
                         headline = t("更新方式"),
                         supporting = updateModeLabel(uiPrefs.updateMode.value),
                         leadingIcon = Icons.Filled.CloudDownload,

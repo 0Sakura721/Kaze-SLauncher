@@ -490,6 +490,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
     fun dismissPreflight() = dismissPreflightAndAdvance()
 
     /**
+     * 用户选择「不再提示」：关闭启动前体检，并把当前被拦下的实例直接启动。
+     *
+     * 之后 `startInstance` 不再做体检（设置页可重新打开）；体检队列一并清空，
+     * 否则关掉弹窗后队列里剩下的实例还会再冒出来。
+     */
+    fun startInstanceAndDisablePreflight(instance: ServerInstance) {
+        uiPrefs.setPreflightEnabled(false)
+        _preflight.value = PreflightState.Idle
+        startInstance(instance, skipPreflight = true)
+    }
+
+    /** 只关闭体检、不启动（弹窗里已找不到实例对象时的兜底） */
+    fun disablePreflight() {
+        uiPrefs.setPreflightEnabled(false)
+        _preflight.value = PreflightState.Idle
+    }
+
+    /**
      * 正在执行修复的实例 id 集合。
      *
      * ## 为什么不是单个 Boolean
@@ -538,7 +556,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
             if (cur.instanceId == instance.id) {
                 _preflight.value = if (rest.isEmpty()) PreflightState.Idle
                 else PreflightState.Blocked(rest[0].instanceId, rest[0].instanceName,
-                    rest[0].issues, rest.drop(1))
+                    rest[0].issues, rest.drop(1), seq = cur.seq + 1)
             } else {
                 _preflight.value = cur.copy(pending = rest)
             }
@@ -564,7 +582,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
             // 环境已就绪，而首次启动本来就要先跑 env.setup（装 proot + Ubuntu + Java）。
             // 这时拦下来等于拦掉首次启动 —— 用户看到的是"点启动没反应"。
             val envReady = env.state.value == ProotEnvironment.State.READY
-            if (!skipPreflight && envReady) {
+            // 用户选了「不再提示」：体检被关掉，点启动直接拉起进程（设置页可重新打开）。
+            if (!skipPreflight && envReady && uiPrefs.preflightEnabled.value) {
                 // **体检本身绝不能挡住启动**。
                 // 旧实现直接 `withContext(IO) { preflightIssues(instance) }`，
                 // 而 preflightIssues 里有几处未包裹的 IO（ServerProperties.load、
@@ -612,16 +631,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
      * 旧实现 `_preflight.value = Blocked(...)` 覆盖式赋值：实例 A 的弹窗还在，
      * 用户又去启动实例 B（也被拦），A 的请求就被静默丢弃 —— 既不启动也不提示。
      */
-    private fun enqueueBlocked(
+    internal fun enqueueBlocked(
         instanceId: String,
         instanceName: String,
         issues: List<ServerPreflightCheck.Issue>,
     ) {
+        // 每次入队都换一个序号：同实例同问题再次被拦下时，StateFlow 必须认为"值变了"
+        // 才会通知收集方（否则用户取消一次后再点启动，界面不会再弹窗）。
+        val nextSeq = (_preflight.value as? PreflightState.Blocked)?.seq?.plus(1) ?: 1L
         val cur = _preflight.value
         if (cur is PreflightState.Blocked) {
             // 同一实例重复触发：用新的 issues 替换队首，不堆积
             if (cur.instanceId == instanceId) {
-                _preflight.value = cur.copy(instanceName = instanceName, issues = issues)
+                _preflight.value = cur.copy(instanceName = instanceName, issues = issues, seq = nextSeq)
                 return
             }
             // 已在队列里：同样替换，不重复入队
@@ -633,10 +655,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
             } else {
                 cur.pending + PreflightState.PendingPreflight(instanceId, instanceName, issues)
             }
-            _preflight.value = cur.copy(pending = newPending)
+            _preflight.value = cur.copy(pending = newPending, seq = nextSeq)
             return
         }
-        _preflight.value = PreflightState.Blocked(instanceId, instanceName, issues)
+        _preflight.value = PreflightState.Blocked(instanceId, instanceName, issues, seq = nextSeq)
     }
 
     /**
@@ -649,8 +671,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Ai
         val cur = _preflight.value
         _preflight.value = if (cur is PreflightState.Blocked && cur.pending.isNotEmpty()) {
             val next = cur.pending.first()
+            // 换新序号：换到下一个实例时收集方必须收到一次通知（值不能与旧态相等）
             PreflightState.Blocked(
                 next.instanceId, next.instanceName, next.issues, cur.pending.drop(1),
+                seq = cur.seq + 1,
             )
         } else {
             PreflightState.Idle

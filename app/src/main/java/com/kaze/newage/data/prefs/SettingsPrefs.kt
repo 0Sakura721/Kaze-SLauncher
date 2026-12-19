@@ -160,6 +160,15 @@ emember(path) 缓存位图的话，
 
     /** 每次启动自动检查更新（默认开） */
     val autoUpdate = mutableStateOf(prefs.getBoolean("auto_update", true))
+
+    /**
+     * 启动前体检（默认开）。
+     *
+     * 开着时点了启动会先体检，有阻塞项（缺核心 jar / Java 版本不够 / 端口冲突等）
+     * 就弹窗说明并给一键修复；关掉后点了直接启动，不再弹任何「启动前发现 N 个问题」。
+     * 由体检弹窗里的「不再提示」置为 false，设置页里可以重新打开。
+     */
+    val preflightEnabled = mutableStateOf(prefs.getBoolean("preflight_enabled", true))
     /** 更新通道：preview（预览版，默认，含 prerelease）/ stable（仅正式版） */
     val updateChannel = mutableStateOf(prefs.getString("update_channel", "preview") ?: "preview")
 
@@ -689,6 +698,12 @@ emember(path) 缓存位图的话，
     fun setAutoUpdate(v: Boolean) {
         autoUpdate.value = v
         prefs.edit().putBoolean("auto_update", v).apply()
+    }
+
+    /** 开/关启动前体检（关 = 用户选了「不再提示」，点了直接启动） */
+    fun setPreflightEnabled(v: Boolean) {
+        preflightEnabled.value = v
+        prefs.edit().putBoolean("preflight_enabled", v).apply()
     }
 
     fun setUpdateMode(v: String) {

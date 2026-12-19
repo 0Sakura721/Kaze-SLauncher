@@ -39,6 +39,16 @@ sealed interface PreflightState {
         val instanceName: String,
         val issues: List<com.kaze.newage.core.server.ServerPreflightCheck.Issue>,
         val pending: List<PendingPreflight> = emptyList(),
+        /**
+         * 递增的拦截序号。
+         *
+         * 为什么需要：同一个实例被拦下两次、问题又完全一样时，`copy(...)` 出来的
+         * Blocked 与旧值 `equals` 为真 —— `StateFlow` 不会发通知，收集方（ShellHost
+         * 的弹层、Compose 的 AlertDialog）就不会重新出现。用户「取消一次后再点启动」
+         * 界面毫无反应，只能重进应用才恢复弹窗。
+         * 每次入队都换一个新序号，保证状态值不相等、通知一定发出。
+         */
+        val seq: Long = 0L,
     ) : PreflightState
 
     /** 排队中的一条（只存展示需要的，issues 现算） */
