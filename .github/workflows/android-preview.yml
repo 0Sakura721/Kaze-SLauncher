@@ -1,0 +1,142 @@
+name: Android Preview
+
+# 用 Android CLI 的 `android preview` 把 Compose @Preview 渲染成 PNG，
+# 无需模拟器/IDE。Preview 入口在
+# app/src/main/java/com/kaze/newage/ui/preview/KazePreviews.kt（纯组件、假数据）。
+#
+# 与现有截图体系的分工：
+#   ci.yml 的 Roborazzi 截图 —— 整屏画面（依赖真实 AppViewModel），主质量门
+#   本 workflow              —— 纯组件 Preview 快速渲染，改 UI 时先有图可看
+# 本 workflow 不是合并门槛（不要把它设成 required check），
+# 但失败会如实变红并定位到具体 Preview，不做 continue-on-error 假绿。
+#
+# 官方文档：
+#   安装：https://developer.android.com/tools/agents/android-cli/download
+#   渲染：https://developer.android.com/tools/agents/android-cli/commands/preview_render
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/src/main/java/com/kaze/newage/ui/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
+      - '.github/workflows/android-preview.yml'
+  pull_request:
+    paths:
+      - 'app/src/main/java/com/kaze/newage/ui/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
+      - '.github/workflows/android-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-previews:
+    name: 渲染 Compose Preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # 与 ci.yml 一致：miuix 的 class 是 Java 21，渲染进程加载它需要 JDK 21
+
+      # 与 ci.yml 相同的 SDK 安装写法（不用已坏的 android-actions/setup-android）
+      - name: 安装 Android SDK 组件
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          CMDLINE="$(ls -d "$SDK"/cmdline-tools/*/bin 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$CMDLINE" ]; then
+            echo "找不到 cmdline-tools，SDK 目录内容："; ls -la "$SDK" 2>&1 || true; exit 1
+          fi
+          export PATH="$CMDLINE:$PATH"
+          sdkmanager --version
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$CMDLINE" >> "$GITHUB_PATH"
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # 官方安装脚本：装到 ~/.local/bin/android（不需 sudo）
+      - name: 安装 Android CLI
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/android" --version
+
+      # 本项目有 abi flavor（arm64/armhf/universal），没有裸 debug 变体，
+      # 必须显式指定 @arm64Debug（官方文档对 flavor 项目的要求）。
+      # 先 list 发现全部 @Preview，再逐个 render：
+      # 某个 Preview 渲染失败时能定位到具体函数，其余照常出图，
+      # 最后只要有失败或一张 PNG 都没有，整个 step 就失败。
+      - name: 渲染全部 Preview
+        run: |
+          set -u
+          OUT="build/android-preview"
+          mkdir -p "$OUT"
+          echo "== android preview list =="
+          android --sdk="$ANDROID_SDK_ROOT" preview list :app@arm64Debug --format=text \
+            | tee "$OUT/preview-list.txt"
+          # text 格式：一行一个全限定名；过滤掉可能的日志行
+          mapfile -t FQNS < <(grep -E '^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$' "$OUT/preview-list.txt" || true)
+          echo "发现 ${#FQNS[@]} 个 Preview"
+          if [ "${#FQNS[@]}" -eq 0 ]; then
+            echo "::error::没有发现任何 @Preview，检查 KazePreviews.kt 是否在 main 源集"
+            exit 1
+          fi
+          FAILED=()
+          for fqn in "${FQNS[@]}"; do
+            name="${fqn##*.}"
+            echo "== render $fqn =="
+            if android --sdk="$ANDROID_SDK_ROOT" preview render :app@arm64Debug \
+                 --fqn="$fqn" --component-tree \
+                 --output="$OUT/$name"; then
+              echo "OK: $fqn"
+            else
+              echo "::error::Preview 渲染失败: $fqn"
+              FAILED+=("$fqn")
+            fi
+          done
+          echo "== 产物清单 =="
+          find "$OUT" -type f | sort
+          PNG_COUNT="$(find "$OUT" -name '*.png' | wc -l)"
+          echo "PNG 数量: $PNG_COUNT"
+          {
+            echo "### Android Preview 渲染结果"
+            echo ""
+            echo "- Preview 总数: ${#FQNS[@]}"
+            echo "- PNG 数量: $PNG_COUNT"
+            if [ "${#FAILED[@]}" -gt 0 ]; then
+              echo "- 失败: ${FAILED[*]}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PNG_COUNT" -eq 0 ]; then
+            echo "::error::一张 PNG 都没渲染出来"
+            exit 1
+          fi
+          if [ "${#FAILED[@]}" -gt 0 ]; then
+            echo "::error::以下 Preview 渲染失败: ${FAILED[*]}"
+            exit 1
+          fi
+
+      - name: 上传 Preview 图片
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-previews
+          path: build/android-preview
+          if-no-files-found: warn
