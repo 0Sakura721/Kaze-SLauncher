@@ -203,7 +203,8 @@ open class Sheet(
             )
             setGravity(Gravity.TOP or Gravity.START)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount(0.34f)
+            // 遮罩浓度与主题 token 对齐（浅色 scrim 20% / 深色 60%），不再写死 0.34
+            setDimAmount(((ShellTheme.current.scrim ushr 24) and 0xFF) / 255f)
             // 键盘由我们自己按 insets 让位；交给系统 adjustResize 会和全屏窗口打架
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         }
@@ -302,7 +303,7 @@ open class Sheet(
             context.textButton(label, color, action),
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                context.dp(42f),
+                context.dp(Dim.button),
             ),
         )
     }    private fun ensureFooter(): LinearLayout {

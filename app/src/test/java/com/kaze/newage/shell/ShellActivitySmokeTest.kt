@@ -57,7 +57,7 @@ class ShellActivitySmokeTest {
         assertTrue("根视图没有内容", decor.width >= 0)
 
         // 切到三个页签各一次：任何一屏在构造期抛异常都会在这里暴露
-        listOf(1, 2, 0).forEach { tab ->
+        listOf(1, 2, 3, 0).forEach { tab ->
             activity.openTabForTest(tab)
             controller.pause().resume()
         }
@@ -80,7 +80,7 @@ class ShellActivitySmokeTest {
         val controller = Robolectric.buildActivity(ShellActivity::class.java).setup()
         val activity = controller.get()
         assertTrue(ShellTheme.current.dark)
-        activity.openTabForTest(2)
+        activity.openTabForTest(3)
         controller.pause().stop().destroy()
         ShellPrefs(org.robolectric.RuntimeEnvironment.getApplication()).mode = ThemeMode.SYSTEM
     }
@@ -90,10 +90,13 @@ class ShellActivitySmokeTest {
     fun capture_home() = captureTab("activity-home", 0)
 
     @Test
-    fun capture_console() = captureTab("activity-console", 1)
+    fun capture_server() = captureTab("activity-server", 1)
 
     @Test
-    fun capture_settings() = captureTab("activity-settings", 2)
+    fun capture_console() = captureTab("activity-console", 2)
+
+    @Test
+    fun capture_settings() = captureTab("activity-settings", 3)
 
     private fun captureTab(name: String, tab: Int) {
         pinShellTheme()

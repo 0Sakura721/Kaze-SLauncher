@@ -115,6 +115,7 @@ import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.M3ESegmentedRow
 import com.kaze.newage.ui.components.M3EStatusChip
 import com.kaze.newage.ui.components.WavyLinearProgress
+import com.kaze.newage.ui.components.bottomBarClearance
 import com.kaze.newage.ui.theme.AppThemeMode
 import com.kaze.newage.ui.theme.FgColorMode
 import com.kaze.newage.ui.theme.LocalDarkTheme
@@ -404,7 +405,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                 .weight(1f)
                 .verticalScroll(scrollState)
                 // 底部空白承载常驻栏：滚动中内容充分透过底栏玻璃，滚到底时最后内容不被遮挡
-                .padding(bottom = M3Spacing.bottomBarSpace),
+                .padding(bottom = bottomBarClearance()),
         ) {
         M3EScreenColumn(
             modifier = Modifier.onGloballyPositioned { columnTop = it.positionInParent().y.toInt() },
@@ -444,7 +445,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                 section = SettingsSection.Appearance,
                 sectionOffsets = sectionOffsets,
             )
-            M3EConnectedList(count = 5) { index, shape ->
+            M3EConnectedList(count = 6) { index, shape ->
                 when (index) {
                     0 -> M3EListItem(
                         headline = t("主题样式"),
@@ -866,8 +867,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                 section = SettingsSection.BackgroundAndUpdate,
                 sectionOffsets = sectionOffsets,
             )
-            SettingNote(t("服务端运行时会拉起前台服务，退后台不被系统回收。"))
-            M3EConnectedList(count = 5) { index, shape ->
+            M3EConnectedList(count = 6) { index, shape ->
                 when (index) {
                     0 -> M3EListItem(
                         headline = t("电池优化"),
@@ -890,7 +890,11 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                                     icon = Icons.Filled.CheckCircle,
                                 )
                             } else {
-                                TextButton(onClick = requestIgnoreBattery) { Text(t("加入白名单")) }
+                                Text(
+                                    t("加入白名单"),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
                             }
                         },
                     )
@@ -963,6 +967,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                     )
                 }
             }
+            SettingNote(t("服务端运行时会拉起前台服务，退后台不被系统回收。"))
             if (!batteryOk) {
                 SettingNote(t("vivo 等机型另有「后台耗电管理」：请在 系统设置 → 电池 → 后台耗电管理 中允许 Kaze SLauncher。"))
             }
@@ -1077,7 +1082,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                         M3ESegmentedRow(
                             options = listOf("wallpaper", "custom"),
                             selected = uiPrefs.md3ColorSource.value,
-                            label = { if (it == "wallpaper") t("壁纸动态取色") else t("自定义颜色") },
+                            label = { if (it == "wallpaper") t("动态取色") else t("自定义") },
                             onSelect = { uiPrefs.setMd3ColorSource(it) },
                             height = 44.dp,
                         )
@@ -1159,7 +1164,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                 title = t("更新方式"),
                 options = listOf("full", "patch"),
                 selected = uiPrefs.updateMode.value,
-                label = { updateModeLabel(it) },
+                label = { if (it == "patch") t("增量补丁") else t("完整包") },
                 note = t("完整安装包最稳妥（默认）；增量补丁只下载变化的部分，约省 95% 流量，") +
                     t("拼装后会校验 sha256 与签名，失败自动回退整包"),
                 onSelect = { uiPrefs.setUpdateMode(it) },
@@ -1170,7 +1175,7 @@ fun SettingsScreen(viewModel: AppViewModel, onOpenDiagnostics: () -> Unit = {}) 
                 title = t("更新通道"),
                 options = listOf("preview", "stable"),
                 selected = uiPrefs.updateChannel.value,
-                label = { updateChannelLabel(it) },
+                label = { if (it == "stable") t("稳定版") else t("测试版") },
                 note = t("预览版优先推送最新功能（含测试版本）；正式版仅推送稳定发布"),
                 onSelect = { uiPrefs.setUpdateChannel(it) },
                 onDismiss = { openDialog = null },

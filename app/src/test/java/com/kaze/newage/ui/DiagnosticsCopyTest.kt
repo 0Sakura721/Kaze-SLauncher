@@ -110,12 +110,12 @@ class DiagnosticsCopyTest {
         awaitText("env-line-from-diagnostics")
         composeRule.waitForIdle()
 
-        val copy = composeRule.onNodeWithText("  复制")
+        val copy = composeRule.onNodeWithText("复制")
         copy.assertIsDisplayed()
         copy.assertIsEnabled()
-        composeRule.onNodeWithText("  刷新").assertIsDisplayed()
-        composeRule.onNodeWithText("  分享").assertIsDisplayed()
-        composeRule.onNodeWithText("  清空").assertIsDisplayed()
+        composeRule.onNodeWithText("刷新").assertIsDisplayed()
+        composeRule.onNodeWithText("分享").assertIsDisplayed()
+        composeRule.onNodeWithText("清空").assertIsDisplayed()
 
         copy.performClick()
         composeRule.waitForIdle()

@@ -7,12 +7,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -81,10 +84,14 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import com.kaze.newage.ui.components.M3ECard
 import com.kaze.newage.ui.components.M3ECardVariant
+import com.kaze.newage.ui.components.M3EAlertDialog
 import com.kaze.newage.ui.components.M3EConnectedList
+import com.kaze.newage.ui.components.M3EButtonVariant
+import com.kaze.newage.ui.components.M3EIconTextButton
 import com.kaze.newage.ui.components.M3EListItem
 import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.M3ESwitch
+import com.kaze.newage.ui.components.M3ESwitchRow
 import com.kaze.newage.ui.components.RemoteIcon
 import com.kaze.newage.ui.components.WavyLinearProgress
 import com.kaze.newage.ui.theme.M3Shape
@@ -174,36 +181,7 @@ fun ContentScreen(
         }
     }
 
-    if (detail.visible) {
-        ProjectDetailDialog(
-            state = detail,
-            favorite = detail.project?.id?.let { it in content.favorites } == true,
-            onToggleFavorite = { detail.project?.let { controller.toggleFavorite(it.id) } },
-            onInstall = {
-                val project = detail.project
-                controller.dismissProjectDetail()
-                instance?.let { inst -> project?.let { p -> controller.toggleVersionsPanel(inst, p) } }
-            },
-            onDismiss = { controller.dismissProjectDetail() },
-        )
-    }
-
-    if (detail.visible) {
-        ProjectDetailDialog(
-            state = detail,
-            favorite = detail.project?.id?.let { it in content.favorites } == true,
-            onToggleFavorite = { detail.project?.let { controller.toggleFavorite(it.id) } },
-            onInstall = {
-                val project = detail.project
-                controller.dismissProjectDetail()
-                instance?.let { inst -> project?.let { p -> controller.toggleVersionsPanel(inst, p) } }
-            },
-            onDismiss = { controller.dismissProjectDetail() },
-        )
-    }
-
-
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         M3EScreenHeader(
             title = t("资源中心"),
             subtitle = if (instance != null) {
@@ -266,7 +244,7 @@ fun ContentScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = M3Spacing.screenMargin)
-                .padding(top = M3Spacing.betweenGroups, bottom = 28.dp),
+                .padding(top = M3Spacing.betweenGroups, bottom = M3Spacing.betweenGroups),
             verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts),
         ) {
             when (tab) {
@@ -348,6 +326,7 @@ fun ContentScreen(
 // 模组 / 插件 / 资源包：搜索 + 推荐 + 结果
 // ══════════════════════════════════════════════════════════════
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BrowseSection(
     instance: com.kaze.newage.data.model.ServerInstance,
@@ -409,7 +388,11 @@ private fun BrowseSection(
     }
 
     // ── 排序 ──
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         ContentCatalog.Sort.entries.forEach { sort ->
             CheckChip(
                 selected = content.sort == sort,
@@ -418,19 +401,15 @@ private fun BrowseSection(
             )
         }
     }
-    Row(
+    FlowRow(
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CheckChip(
             selected = content.showAllVersions,
             label = t("全部版本"),
             onClick = { controller.setShowAllVersions(!content.showAllVersions) },
-        )
-        Text(
-            t("忽略加载器与 MC 版本过滤"),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (kind == ContentKind.MOD) {
             CheckChip(
@@ -445,6 +424,11 @@ private fun BrowseSection(
             onClick = { controller.setShowFavoritesOnly(!content.showFavoritesOnly) },
         )
     }
+    Text(
+        t("忽略加载器与 MC 版本过滤"),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 
     if (versionsPanel.visible) {
         M3ECard(
@@ -457,13 +441,12 @@ private fun BrowseSection(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Switch(
+                        M3ESwitchRow(
+                            title = t("显示全部 MC 版本"),
                             checked = versionsPanel.includeAll,
                             onCheckedChange = { controller.setPanelIncludeAll(it) },
+                            modifier = Modifier.weight(1f),
                         )
-                        Spacer(Modifier.width(10.dp))
-                        Text(t("显示全部 MC 版本"), style = MaterialTheme.typography.labelMedium)
-                        Spacer(Modifier.weight(1f))
                         TextButton(onClick = { controller.closeVersionsPanel() }) { Text(t("收起")) }
                     }
                     if (versionsPanel.loading) {
@@ -796,6 +779,7 @@ private fun HitRow(
 // 地图（世界存档）
 // ══════════════════════════════════════════════════════════════
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorldsSection(
     instance: com.kaze.newage.data.model.ServerInstance,
@@ -809,21 +793,25 @@ private fun WorldsSection(
     val scheme = MaterialTheme.colorScheme
     var deleteTarget by remember { mutableStateOf<WorldInfo?>(null) }
 
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Button(onClick = onImport, enabled = !worlds.busy) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(t("导入存档"))
-        }
-        TextButton(onClick = onDownload, enabled = !worlds.busy) {
-            Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(t("从链接下载"))
-        }
+        M3EIconTextButton(
+            text = t("导入存档"),
+            icon = Icons.Filled.Add,
+            variant = M3EButtonVariant.Filled,
+            enabled = !worlds.busy,
+            onClick = onImport,
+        )
+        M3EIconTextButton(
+            text = t("从链接下载"),
+            icon = Icons.Filled.Link,
+            variant = M3EButtonVariant.Text,
+            enabled = !worlds.busy,
+            onClick = onDownload,
+        )
         if (worlds.loading) {
             ExpressiveLoadingRing(size = 18.dp, speed = 1.6f)
         } else {
@@ -921,18 +909,19 @@ private fun WorldsSection(
     }
 
     deleteTarget?.let { world ->
-        AlertDialog(
+        M3EAlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text(t("删除「%s」？", world.displayName)) },
-            text = { Text(t("世界目录 %s 将被永久删除，无法恢复。", world.name)) },
-            confirmButton = {
-                TextButton(onClick = {
+            title = t("删除「%s」？", world.displayName),
+            confirmLabel = t("删除"),
+            destructive = true,
+            onConfirm = {
                     deleteTarget = null
                     onDelete(world)
-                }) { Text(t("删除"), color = scheme.error) }
             },
-            dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text(t("取消")) }
+            dismissLabel = t("取消"),
+            onDismiss = { deleteTarget = null },
+            text = {
+                Text(t("世界目录 %s 将被永久删除，无法恢复。", world.name))
             },
         )
     }
@@ -942,6 +931,7 @@ private fun WorldsSection(
 // 基岩版
 // ══════════════════════════════════════════════════════════════
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BedrockSection(
     instance: com.kaze.newage.data.model.ServerInstance,
@@ -972,16 +962,22 @@ private fun BedrockSection(
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurface,
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(onClick = onCreate, enabled = !bedrock.busy) {
-                            Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(t("下载并创建基岩版服务端"))
-                        }
-                        TextButton(onClick = onRefresh) { Text(t("检查更新")) }
+                        M3EIconTextButton(
+                            text = t("下载并创建基岩版服务端"),
+                            icon = Icons.Filled.Download,
+                            variant = M3EButtonVariant.Filled,
+                            enabled = !bedrock.busy,
+                            onClick = onCreate,
+                        )
+                        M3EIconTextButton(
+                            text = t("检查更新"),
+                            variant = M3EButtonVariant.Text,
+                            onClick = onRefresh,
+                        )
                     }
                 }
                 bedrock.loadingRelease -> {
@@ -1028,15 +1024,17 @@ private fun BedrockSection(
                     color = scheme.onSurfaceVariant,
                 )
             } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(onClick = onImportPack, enabled = !bedrock.busy) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(t("导入附加包"))
-                    }
+                    M3EIconTextButton(
+                        text = t("导入附加包"),
+                        icon = Icons.Filled.Add,
+                        variant = M3EButtonVariant.Filled,
+                        enabled = !bedrock.busy,
+                        onClick = onImportPack,
+                    )
                     Text(
                         t("已装 %s 个", bedrock.packs.size),
                         style = MaterialTheme.typography.labelSmall,
@@ -1206,6 +1204,7 @@ private fun formatDownloads(n: Long): String = when {
 }
 
 /** 内容源选择：自动 / 官方 / MCIM 镜像 / 自定义（自定义必须是同构的 Modrinth v2 地址） */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ContentSourceDialog(
     initialMode: String,
@@ -1217,14 +1216,18 @@ private fun ContentSourceDialog(
 ) {
     var mode by remember { mutableStateOf(initialMode) }
     var url by remember { mutableStateOf(initialUrl) }
-    AlertDialog(
+    M3EAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t("内容源")) },
+        title = t("内容源"),
+        confirmLabel = t("保存"),
+        onConfirm = { onSave(mode, url) },
+        dismissLabel = t("取消"),
+        onDismiss = onDismiss,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CheckChip(
                         selected = mode == com.kaze.newage.core.content.ContentSources.MODE_AUTO,
@@ -1256,10 +1259,12 @@ private fun ContentSourceDialog(
                         singleLine = true,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onTest) { Text(t("检测各源")) }
-                    Text(t("显示每个源是否可用（404/超时会标出来）"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                M3EIconTextButton(
+                    text = t("检测各源"),
+                    variant = M3EButtonVariant.Text,
+                    onClick = onTest,
+                )
+                Text(t("显示每个源是否可用（404/超时会标出来）"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 tests.forEach { test ->
                     Text(
                         (if (test.ok) "✓ " else "✗ ") + test.label + "  " + test.ms + "ms · " + test.detail,
@@ -1273,12 +1278,6 @@ private fun ContentSourceDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(mode, url) }) { Text(t("保存")) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(t("取消")) }
         },
     )
 }

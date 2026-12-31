@@ -83,6 +83,11 @@ enum class M3ECardVariant { Filled, Elevated, Outlined }
  * 注意 [content] **必须是最后一个参数**：这样 `M3ECard(...) { … }` 的尾随 lambda
  * 会落到卡片正文里。它在标题行的 [trailing] 之后，尾随 lambda 就不可能被吸到标题行上
  * —— 那个错位编译器不报错（除非 lambda 里用到 ColumnScope），只会让内容挤在标题旁边。
+ *
+ * 对齐约定：
+ * - 不传 [content]（或显式传 null）时**不渲染正文容器**，标题卡上下内边距对称（20dp），
+ *   不再因为空 lambda 多出 12dp 顶距变成「下重上轻」（分组头卡最明显）。
+ * - [contentSpacing] 给正文内部子项统一垂直间距；需要内部自排 0 间距的老调用默认仍为 0.dp。
  */
 @Composable
 fun M3ECard(
@@ -96,9 +101,11 @@ fun M3ECard(
     /** 标题下方的正文 */
     supporting: String? = null,
     /** 标题行右侧的动作 */
-    trailing: @Composable () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
+    /** 正文内部子项之间的垂直间距（默认 0 保持旧调用方自己写 top padding 的兼容） */
+    contentSpacing: Dp = 0.dp,
     /** 正文下方的自定义内容（进度条、指标行等）。刻意放在最后：见上面的说明 */
-    content: @Composable ColumnScope.() -> Unit = {},
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isMiuix = LocalAppTheme.current == AppThemeMode.MIUIX
@@ -149,17 +156,21 @@ fun M3ECard(
         border = border,
         shadowElevation = elevation,
     ) {
-        Column(Modifier.padding(M3Spacing.cardPadding)) {
+        val pad = if (isMiuix) MiuixSpec.rowPadding else M3Spacing.cardPadding
+        Column(Modifier.padding(pad)) {
             if (title != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (titleIcon != null) {
+                        // Row spacedBy 是 8dp，图标与标题原规范间距 12dp，补 4dp 尾距
                         Icon(
                             titleIcon,
                             contentDescription = null,
                             tint = scheme.primary,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.padding(end = 4.dp).size(24.dp),
                         )
-                        androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
                     }
                     Text(
                         title,
@@ -169,7 +180,15 @@ fun M3ECard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    trailing()
+                    trailing?.invoke()
+                }
+            } else if (trailing != null) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    trailing.invoke()
                 }
             }
             if (supporting != null) {
@@ -180,8 +199,13 @@ fun M3ECard(
                     modifier = Modifier.padding(top = if (title != null) 4.dp else 0.dp),
                 )
             }
-            Column(Modifier.padding(top = if (title != null || supporting != null) 12.dp else 0.dp)) {
-                content()
+            if (content != null) {
+                Column(
+                    Modifier.padding(top = if (title != null || supporting != null) 12.dp else 0.dp),
+                    verticalArrangement = Arrangement.spacedBy(contentSpacing),
+                ) {
+                    content()
+                }
             }
         }
     }
@@ -199,6 +223,8 @@ fun M3EListItem(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     leadingIcon: ImageVector? = null,
+    /** 覆盖圆底内图标的前景色调；null 时按 iconContainer 角色配对 */
+    iconTint: Color? = null,
     /**
      * 自定义左侧内容（模组图标等真实图片）。
      * 给定时**优先于** [leadingIcon]：图标要按内容渲染，ImageVector 表达不了位图。
@@ -306,8 +332,18 @@ fun M3EListItem(
                         Icon(
                             leadingIcon,
                             contentDescription = null,
-                            tint = if (isMiuix) scheme.onSurface else scheme.onPrimaryContainer,
-                            modifier = Modifier.size(if (isMiuix) 18.dp else 22.dp),
+                            tint = iconTint ?: if (isMiuix) {
+                                scheme.onSurface
+                            } else {
+                                when (iconContainer) {
+                                    scheme.primaryContainer -> scheme.onPrimaryContainer
+                                    scheme.secondaryContainer -> scheme.onSecondaryContainer
+                                    scheme.tertiaryContainer -> scheme.onTertiaryContainer
+                                    scheme.errorContainer -> scheme.onErrorContainer
+                                    else -> scheme.onSurfaceVariant
+                                }
+                            },
+                            modifier = Modifier.size(if (isMiuix) 18.dp else 24.dp),
                         )
                     }
                 } else {
@@ -392,6 +428,8 @@ fun themedIndication(): Indication {
 fun M3EConnectedList(
     count: Int,
     modifier: Modifier = Modifier,
+    /** MIUIX 分支分隔线左缩进；默认对齐「带图标行」的文字起点（16+32+12=60dp） */
+    dividerInset: Dp = MiuixSpec.dividerInset,
     item: @Composable (index: Int, shape: Shape) -> Unit,
 ) {
     if (LocalAppTheme.current == AppThemeMode.MIUIX) {
@@ -413,7 +451,7 @@ fun M3EConnectedList(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .padding(start = MiuixSpec.dividerInset)
+                            .padding(start = dividerInset)
                             .height(0.5.dp)
                             .background(scheme.outlineVariant.copy(alpha = 0.7f))
                     )
@@ -435,10 +473,6 @@ fun M3EConnectedList(
     }
 }
 
-/**
- * 屏幕顶部：大标题 +（可选）副标题 + 右侧动作。
- * m3e-canvas 的草图里每屏顶部就是一个「粗体文本 + 若干按钮」，这里是它的实现。
- */
 /**
  * 主题感知开关：Miuix 主题下用 Miuix 的 Switch（HyperOS 的细长胶囊 + 白钮 + 蓝轨），
  * 其它主题用 M3 Switch。
@@ -472,6 +506,13 @@ fun M3ESwitch(
     }
 }
 
+/**
+ * 屏幕顶部：大标题 +（可选）副标题 + 右侧动作。
+ * m3e-canvas 的草图里每屏顶部就是一个「粗体文本 + 若干按钮」，这里是它的实现。
+ *
+ * 自带 `horizontal = M3Spacing.screenMargin`（16dp）水平边距，调用方**不要**在外层再垫一次 16dp。
+ * trailing 内部多个按钮/标签之间用紧凑的 4dp 间距，与标题 Column 之间保持外层 8dp 间距。
+ */
 @Composable
 fun M3EScreenHeader(
     title: String,
@@ -486,7 +527,9 @@ fun M3EScreenHeader(
         modifier
             .fillMaxWidth()
             .padding(
-                horizontal = M3Spacing.screenMargin,
+                // 有 leading（通常是 48dp IconButton，图标内缩 12dp）时外层给 4dp，
+                // 让返回箭头视觉左缘落在屏幕 16dp 边线上；无 leading 时文字直接对齐 16dp。
+                horizontal = if (leading != null) 4.dp else M3Spacing.screenMargin,
                 // HyperOS 的页头更紧凑：标题与首卡片之间不留 Expressive 那么大的呼吸
                 vertical = if (isMiuix) 10.dp else 12.dp,
             ),
@@ -515,7 +558,14 @@ fun M3EScreenHeader(
                 )
             }
         }
-        trailing?.invoke(this)
+        trailing?.let { actions ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                actions.invoke(this)
+            }
+        }
     }
 }
 
@@ -605,6 +655,7 @@ fun <T> M3ESegmentedRow(
      * 调用方显式传值时（弹窗里的 38/44dp）一律以传入为准，不覆盖。
      */
     height: Dp? = null,
+    enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isMiuix = LocalAppTheme.current == AppThemeMode.MIUIX
@@ -649,12 +700,19 @@ fun <T> M3ESegmentedRow(
                         .fillMaxSize()
                         .clip(RoundedCornerShape((trackHeight - 4.dp) / 2))
                         .clickable(
+                            enabled = enabled,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = themedIndication(),
                         ) { onSelect(option) },
                     shape = RoundedCornerShape((trackHeight - 4.dp) / 2),
                     color = if (isSelected) pillColor else Color.Transparent,
-                    contentColor = if (isSelected) scheme.primary else scheme.onSurfaceVariant,
+                    contentColor = if (!enabled) {
+                        scheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    } else if (isSelected) {
+                        scheme.primary
+                    } else {
+                        scheme.onSurfaceVariant
+                    },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -685,13 +743,19 @@ fun <T> M3ESegmentedRow(
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(resolvedHeight)
-                    .clip(shape)
-                    .clickable { onSelect(option) },
+                    .height(resolvedHeight),
                 shape = shape,
-                color = if (isSelected) scheme.secondaryContainer else Color.Transparent,
-                contentColor = if (isSelected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                border = if (isSelected) null else BorderStroke(1.dp, scheme.outlineVariant),
+                color = if (isSelected && enabled) scheme.secondaryContainer else Color.Transparent,
+                contentColor = if (!enabled) {
+                    scheme.onSurfaceVariant.copy(alpha = 0.38f)
+                } else if (isSelected) {
+                    scheme.onSecondaryContainer
+                } else {
+                    scheme.onSurfaceVariant
+                },
+                border = if (isSelected || !enabled) null else BorderStroke(1.dp, scheme.outlineVariant),
+                enabled = enabled,
+                onClick = { onSelect(option) },
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(

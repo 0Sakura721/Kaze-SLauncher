@@ -38,7 +38,7 @@ fun MemorySliderRow(
     val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            if (autoMemory) "自动分配（建议 ${fmtGb(sliderMb)}）" else t("游戏分配"),
+            if (autoMemory) t("自动分配（建议 %s）", fmtGb(sliderMb)) else t("游戏分配"),
             style = MaterialTheme.typography.labelMedium,
             color = scheme.onSurfaceVariant,
         )

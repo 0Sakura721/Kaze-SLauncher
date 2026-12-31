@@ -94,6 +94,7 @@ import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.M3EStatusChip
 import com.kaze.newage.ui.components.StatusTone
 import com.kaze.newage.ui.components.WavyLinearProgress
+import com.kaze.newage.ui.components.safeBottomSpace
 import com.kaze.newage.ui.isBusy
 import com.kaze.newage.ui.theme.M3Shape
 import com.kaze.newage.ui.theme.M3Spacing
@@ -331,7 +332,7 @@ fun InstanceDetailScreen(
                         .fillMaxSize()
                         .verticalScroll(scrollState)
                         .padding(horizontal = M3Spacing.screenMargin)
-                        .padding(top = M3Spacing.betweenGroups, bottom = 24.dp),
+                        .padding(top = M3Spacing.betweenGroups, bottom = safeBottomSpace(M3Spacing.betweenGroups)),
                     verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenGroups),
                 ) {
                     run {

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.kaze.newage.core.i18n.t
+import com.kaze.newage.ui.theme.M3Shape
 
 /**
  * 「新建技能」对话框。
@@ -51,6 +52,7 @@ internal fun SkillCreateDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = M3Shape.extraLarge,
         title = { Text(t("新建技能")) },
         text = {
             Column(
@@ -73,6 +75,7 @@ internal fun SkillCreateDialog(
                     },
                     label = { Text(t("技能名（同时作为目录名）")) },
                     singleLine = true,
+                    shape = M3Shape.large,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -80,6 +83,7 @@ internal fun SkillCreateDialog(
                     onValueChange = { description = it },
                     label = { Text(t("一句话描述（可选）")) },
                     singleLine = true,
+                    shape = M3Shape.large,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -94,6 +98,7 @@ internal fun SkillCreateDialog(
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
                     ),
+                    shape = M3Shape.large,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (error != null) {
@@ -136,7 +141,8 @@ internal fun SkillDeleteDialog(
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t("删除技能「%s」？", skillName)) },
+        shape = M3Shape.extraLarge,
+        title = { Text(t("删除技能？")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
@@ -177,6 +183,7 @@ internal fun SkillDeleteDialog(
 internal fun SkillImportErrorDialog(reason: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = M3Shape.extraLarge,
         title = { Text(t("导入失败")) },
         text = { Text(reason, style = MaterialTheme.typography.bodySmall) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(t("知道了")) } },

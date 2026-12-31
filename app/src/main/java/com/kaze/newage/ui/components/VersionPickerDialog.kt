@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.kaze.newage.core.addons.ModrinthVersion
 import com.kaze.newage.ui.ContentController
 import com.kaze.newage.core.i18n.t
+import com.kaze.newage.ui.theme.M3Shape
 
 /**
  * 安装前的**版本选择**对话框。
@@ -46,11 +49,11 @@ fun VersionPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = M3Shape.extraLarge,
         title = {
             Column {
                 Text(
                     projectTitle,
-                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -64,7 +67,7 @@ fun VersionPickerDialog(
         text = {
             Column(Modifier.heightIn(max = 430.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = state.includeAll, onCheckedChange = onToggleAll)
+                    M3ESwitch(checked = state.includeAll, onCheckedChange = onToggleAll)
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(t("显示全部 MC 版本"), style = MaterialTheme.typography.labelMedium)
@@ -75,7 +78,7 @@ fun VersionPickerDialog(
                         )
                     }
                 }
-                Spacer(Modifier.width(0.dp))
+                Spacer(Modifier.height(8.dp))
                 if (state.loading) {
                     Box(
                         Modifier.fillMaxWidth().padding(vertical = 24.dp),
@@ -99,9 +102,11 @@ fun VersionPickerDialog(
                         )
                     }
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        items(state.versions) { version ->
+                        itemsIndexed(state.versions) { index, version ->
                             VersionRow(version = version, onInstall = { onInstall(version) })
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            if (index != state.versions.lastIndex) {
+                                M3EDivider()
+                            }
                         }
                     }
                 }
@@ -140,6 +145,10 @@ private fun VersionRow(version: ModrinthVersion, onInstall: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        TextButton(onClick = onInstall) { Text(t("安装")) }
+        M3EIconTextButton(
+            text = t("安装"),
+            variant = M3EButtonVariant.Filled,
+            onClick = onInstall,
+        )
     }
 }

@@ -105,11 +105,13 @@ import com.kaze.newage.core.server.ServerState
 import com.kaze.newage.ui.AppViewModel
 import com.kaze.newage.ui.components.ExpressiveLoadingGlyph
 import com.kaze.newage.ui.components.ExpressiveLoadingIndicator
+import com.kaze.newage.ui.components.M3EJumpToBottomPill
 import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.M3ESlider
 import com.kaze.newage.ui.components.M3EStatusChip
 import com.kaze.newage.ui.components.M3ESwitch
 import com.kaze.newage.ui.components.StatusTone
+import com.kaze.newage.ui.components.bottomBarClearance
 import com.kaze.newage.ui.isBusy
 import com.kaze.newage.ui.theme.M3Shape
 import com.kaze.newage.ui.theme.M3Spacing
@@ -260,7 +262,7 @@ fun ConsoleScreen(viewModel: AppViewModel, onOpenAi: () -> Unit = {}) {
     // padding 保持 0 会让输入框沉到窗口底部穿过底栏再弹回）。
     // 96dp = M3Spacing.bottomBarSpace（常驻底栏占位）
     val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-    val bottomPad = (M3Spacing.bottomBarSpace - imeBottom).coerceAtLeast(0.dp)
+    val bottomPad = (bottomBarClearance() - imeBottom).coerceAtLeast(0.dp)
 
     // 程序性滚动标记：自动滚底与键盘弹出重滚同样是 isScrollInProgress=true，
     // 不区分的话「用户上滑暂停跟随」会把自己的自动滚动误判成上滑，跟随被自己关掉
@@ -748,7 +750,7 @@ fun ConsoleScreen(viewModel: AppViewModel, onOpenAi: () -> Unit = {}) {
             }
 
             // 手动上滑暂停跟随后浮出的「回到底部」：点一下恢复跟随并跳到最新一行
-            JumpToBottomPill(
+            M3EJumpToBottomPill(
                 visible = !follow && shown.isNotEmpty(),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
             ) {
@@ -830,7 +832,6 @@ fun ConsoleScreen(viewModel: AppViewModel, onOpenAi: () -> Unit = {}) {
                 ConsoleAction(Icons.Filled.SmartToy, t("AI 助手"), enabled = true, size = 48.dp) {
                     onOpenAi()
                 }
-                Spacer(Modifier.width(6.dp))
             }
 
             // 只有运行中才可发送：与按钮的可用性同源，键盘上的发送键也走同一守卫
@@ -941,47 +942,6 @@ private fun ConsoleAction(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
-        }
-    }
-}
-
-/**
- * 终端右下角的「回到底部」：跟随暂停时浮出。
- *
- * 写成顶层私有组件而不就地展开，是因为外层是 Column —— Box 里的 AnimatedVisibility
- * 会被解析成 ColumnScope 的那个重载，编译不过（顶层函数没有隐式接收者，只有一种重载可用）。
- */
-@Composable
-private fun JumpToBottomPill(
-    visible: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = modifier,
-    ) {
-        Surface(
-            modifier = Modifier.clip(M3Shape.groupSingle(36f)),
-            shape = M3Shape.groupSingle(36f),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            onClick = onClick,
-        ) {
-            Row(
-                Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    Icons.Filled.ArrowDownward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(t("回到底部"), style = MaterialTheme.typography.labelLarge)
-            }
         }
     }
 }
@@ -1138,6 +1098,7 @@ private fun QuickCommandChip(
         modifier = Modifier
             .clip(M3Shape.groupSingle(100f))
             .combinedClickable(
+                enabled = enabled,
                 onClick = onClick,
                 onClickLabel = t("发送 %s", command),
                 onLongClick = onRemove,
@@ -1263,7 +1224,7 @@ private fun QuickCommandPanel(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clip(M3Shape.groupSingle(12f))
+                            .clip(M3Shape.medium)
                             .clickable { openGroup = if (expanded) -1 else index }
                             .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,

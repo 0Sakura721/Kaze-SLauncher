@@ -5,11 +5,14 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,9 +57,11 @@ import com.kaze.newage.core.net.NetworkAccess
 import com.kaze.newage.core.net.SakuraTunnel
 import com.kaze.newage.core.sync.ModSyncServer
 import com.kaze.newage.ui.AppViewModel
+import com.kaze.newage.ui.components.M3EButtonVariant
 import com.kaze.newage.ui.components.M3ECard
 import com.kaze.newage.ui.components.M3ECardVariant
 import com.kaze.newage.ui.components.M3EConnectedList
+import com.kaze.newage.ui.components.M3EIconTextButton
 import com.kaze.newage.ui.components.M3EListItem
 import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.WavyLinearProgress
@@ -77,6 +82,7 @@ import com.kaze.newage.core.i18n.t
  * frpc 是 SakuraFrp 官方分发的 linux_arm64 静态二进制，放在 proot 的 /root/kaze-net 下运行，
  * 不需要 root，也不依赖 Termux。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NetworkScreen(
     viewModel: AppViewModel,
@@ -116,7 +122,7 @@ fun NetworkScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         M3EScreenHeader(
             title = t("公网与远程"),
             subtitle = t("Tailscale / 樱花映射 / 自建 frp / 远程管理"),
@@ -127,16 +133,17 @@ fun NetworkScreen(
             },
         )
 
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = M3Spacing.screenMargin),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            TextButton(onClick = { controller.refreshAll() }) {
-                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(t("一键刷新"))
-            }
+            M3EIconTextButton(
+                text = t("一键刷新"),
+                icon = Icons.Filled.Refresh,
+                variant = M3EButtonVariant.Text,
+                onClick = { controller.refreshAll() },
+            )
             Text(
                 t("Tailscale / 樱花隧道 / frps 连通性"),
                 style = MaterialTheme.typography.labelSmall,
@@ -150,7 +157,7 @@ fun NetworkScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = M3Spacing.screenMargin)
-                .padding(bottom = 28.dp),
+                .padding(bottom = M3Spacing.betweenGroups),
             verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts),
         ) {
             // ── Tailscale ──
@@ -167,6 +174,7 @@ fun NetworkScreen(
                 } else {
                     t("已安装 Tailscale，但没读到 100.x 地址（可能没连接，或系统隐藏了 VPN 地址）。")
                 },
+                contentSpacing = M3Spacing.betweenParts,
                 content = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (tailscale.installed) {
@@ -186,15 +194,16 @@ fun NetworkScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = {
-                                clipboard.setText(
-                                    AnnotatedString("${ip}:${instance?.let { controller.localPortOf(it) } ?: 25565}"),
-                                )
-                            }) {
-                                Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(t("复制"))
-                            }
+                            M3EIconTextButton(
+                                text = t("复制"),
+                                icon = Icons.Filled.ContentCopy,
+                                variant = M3EButtonVariant.Text,
+                                onClick = {
+                                    clipboard.setText(
+                                        AnnotatedString("${ip}:${instance?.let { controller.localPortOf(it) } ?: 25565}"),
+                                    )
+                                },
+                            )
                         }
                     }
                     Text(
@@ -337,6 +346,7 @@ fun NetworkScreen(
                 title = t("自建 frp（有自己的 frps 时最稳）"),
                 titleIcon = Icons.Filled.Router,
                 supporting = t("填 frps 地址与令牌，应用用同一个 frpc 二进制开一条 TCP 隧道。"),
+                contentSpacing = M3Spacing.betweenParts,
                 content = {
                     OutlinedTextField(
                         value = serverAddr,
@@ -435,6 +445,7 @@ fun NetworkScreen(
                     "开启后可在浏览器里远程看状态/日志、发命令、启停服务端。" +
                         "把「客户端同步」的端口经 Tailscale 或 frp 暴露出去即可。",
                 ),
+                contentSpacing = M3Spacing.betweenParts,
                 content = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -483,16 +494,25 @@ fun NetworkScreen(
                         "手机装 Moonlight，两者都接入同一个 Tailscale 即可。",
                 ),
                 content = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = {
-                            openUrl("https://github.com/AlkaidLab/foundation-sunshine")
-                        }) { Text(t("foundation-sunshine")) }
-                        TextButton(onClick = {
-                            openUrl("https://github.com/LizardByte/Sunshine")
-                        }) { Text(t("Sunshine 官方")) }
-                        TextButton(onClick = {
-                            openUrl("https://moonlight-stream.org/")
-                        }) { Text(t("Moonlight")) }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        M3EIconTextButton(
+                            text = t("foundation-sunshine"),
+                            variant = M3EButtonVariant.Text,
+                            onClick = { openUrl("https://github.com/AlkaidLab/foundation-sunshine") },
+                        )
+                        M3EIconTextButton(
+                            text = t("Sunshine 官方"),
+                            variant = M3EButtonVariant.Text,
+                            onClick = { openUrl("https://github.com/LizardByte/Sunshine") },
+                        )
+                        M3EIconTextButton(
+                            text = t("Moonlight"),
+                            variant = M3EButtonVariant.Text,
+                            onClick = { openUrl("https://moonlight-stream.org/") },
+                        )
                     }
                 },
             )

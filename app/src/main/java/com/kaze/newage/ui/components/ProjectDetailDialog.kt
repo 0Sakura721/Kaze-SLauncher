@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -25,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kaze.newage.core.i18n.t
 import com.kaze.newage.ui.ContentController
+import com.kaze.newage.ui.theme.M3Shape
 
 /**
  * 项目详情对话框（对齐 ZalithLauncher2 的下载页信息层级）。
@@ -52,6 +53,7 @@ fun ProjectDetailDialog(
     val project = state.project ?: return
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = M3Shape.extraLarge,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RemoteIcon(
@@ -64,7 +66,6 @@ fun ProjectDetailDialog(
                 Column(Modifier.weight(1f)) {
                     Text(
                         project.title,
-                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -91,9 +92,22 @@ fun ProjectDetailDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 if (project.categories.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         project.categories.take(6).forEach { category ->
-                            AssistChip(onClick = {}, label = { Text(category) })
+                            Surface(
+                                shape = M3Shape.large,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ) {
+                                Text(
+                                    category,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
+                            }
                         }
                     }
                 }

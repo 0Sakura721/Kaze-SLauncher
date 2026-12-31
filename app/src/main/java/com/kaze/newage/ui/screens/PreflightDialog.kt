@@ -22,6 +22,7 @@ import com.kaze.newage.core.i18n.t
 import com.kaze.newage.core.server.ServerPreflightCheck
 import com.kaze.newage.ui.components.M3ECard
 import com.kaze.newage.ui.components.M3ECardVariant
+import com.kaze.newage.ui.theme.M3Shape
 
 /**
  * 启动前体检的对话框：把「这样起不来」的原因和**修复按钮**摆出来。
@@ -59,6 +60,7 @@ fun PreflightDialog(
 
     AlertDialog(
         onDismissRequest = { if (!fixing) onDismiss() },
+        shape = M3Shape.extraLarge,
         title = { Text(t("启动前发现 %s 个问题", blockers.size)) },
         text = {
             Column(
@@ -86,13 +88,19 @@ fun PreflightDialog(
                 }
 
                 blockers.forEach { issue ->
-                    M3ECard(
-                        variant = M3ECardVariant.Outlined,
-                        title = issue.title,
-                        supporting = issue.detail.ifBlank { null },
-                    ) {
-                        val fix = issue.fix
-                        if (fix != null) {
+                    val fix = issue.fix
+                    if (fix == null) {
+                        M3ECard(
+                            variant = M3ECardVariant.Outlined,
+                            title = issue.title,
+                            supporting = issue.detail.ifBlank { null },
+                        )
+                    } else {
+                        M3ECard(
+                            variant = M3ECardVariant.Outlined,
+                            title = issue.title,
+                            supporting = issue.detail.ifBlank { null },
+                        ) {
                             TextButton(
                                 onClick = { onFix(fix) },
                                 enabled = !fixing,
@@ -126,10 +134,10 @@ fun PreflightDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, enabled = !fixing) { Text(t("取消")) }
+            TextButton(onClick = onStartAnyway, enabled = !fixing) { Text(t("仍然启动")) }
         },
         dismissButton = {
-            TextButton(onClick = onStartAnyway, enabled = !fixing) { Text(t("仍然启动")) }
+            TextButton(onClick = onDismiss, enabled = !fixing) { Text(t("取消")) }
         },
     )
 }

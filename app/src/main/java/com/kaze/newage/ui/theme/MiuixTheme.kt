@@ -312,8 +312,13 @@ object MiuixSpec {
     val rowMinHeight = 56.dp
     /** 行内左右边距 */
     val rowPadding = 16.dp
-    /** 行间分隔线左侧缩进（与文字起始对齐） */
-    val dividerInset = 16.dp
+    /**
+     * 带图标分组行之间的分隔线左缩进（与文字起始对齐）：
+     * 行左内边距 16 + 图标方底 32 + 图标文字间距 12 = 60dp。
+     * 原先写 16dp 会让分隔线从图标底下穿过去，没和文字对齐。
+     * 不带图标的列表行可由 M3EConnectedList 的 dividerInset 参数覆盖为 16dp。
+     */
+    val dividerInset = 60.dp
     /** 图标容器（圆角方块）尺寸 */
     val iconBox = 32.dp
     /** 图标容器圆角 */

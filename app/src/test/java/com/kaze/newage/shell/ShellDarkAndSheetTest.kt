@@ -90,7 +90,7 @@ class ShellDarkAndSheetTest {
         pinShellTheme()
         ShellPrefs(app).mode = ThemeMode.INK
         val controller = Robolectric.buildActivity(ShellActivity::class.java).setup()
-        controller.get().openTabForTest(1)
+        controller.get().openTabForTest(2)
         save("ink-console", controller.get().window.decorView)
         controller.pause().stop().destroy()
         ShellPrefs(app).mode = ThemeMode.SYSTEM

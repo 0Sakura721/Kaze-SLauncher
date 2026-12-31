@@ -74,6 +74,7 @@ import com.kaze.newage.ui.components.M3ELinearProgress
 import com.kaze.newage.ui.components.M3EListItem
 import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.M3ESegmentedRow
+import com.kaze.newage.ui.components.bottomBarClearance
 import com.kaze.newage.ui.isBusy
 import com.kaze.newage.ui.theme.M3Shape
 import com.kaze.newage.ui.theme.M3Spacing
@@ -340,7 +341,7 @@ fun ServerScreen(
         M3ESegmentedRow(
             options = InstanceFilter.entries,
             selected = filter,
-            label = { f -> "${f.label} ${countOf(f.category)}" },
+            label = { it.label },
             onSelect = { filter = it },
             modifier = Modifier.padding(horizontal = M3Spacing.screenMargin),
             height = 40.dp,
@@ -449,7 +450,7 @@ fun ServerScreen(
         }
 
         // 常驻底栏占位：列表最后一项能滚到底栏之上，不被永久遮住
-        Spacer(Modifier.height(M3Spacing.bottomBarSpace))
+        Spacer(Modifier.height(bottomBarClearance()))
     }
 }
 
@@ -489,17 +490,18 @@ private fun RowScope.GroupButton(
         shape = shape,
         color = if (enabled) container else MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = if (enabled) content else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        enabled = enabled,
         onClick = onClick,
     ) {
         Row(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(8.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

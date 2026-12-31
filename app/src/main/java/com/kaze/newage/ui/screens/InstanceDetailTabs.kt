@@ -157,7 +157,7 @@ internal fun InstanceActionRow(
                 Icon(
                     Icons.Filled.RestartAlt,
                     contentDescription = t("重启服务端"),
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -167,7 +167,7 @@ internal fun InstanceActionRow(
                 // 旧版 busy 时按钮被禁用，用户在长达几分钟的启动过程里没有任何中止手段。
                 if (running || busy) onStop() else onStart()
             },
-            modifier = Modifier.height(48.dp),
+            modifier = Modifier.height(56.dp),
         ) {
             Icon(
                 if (running || busy) Icons.Filled.Stop else Icons.Filled.PlayArrow,
@@ -691,14 +691,14 @@ internal fun PlayerManageCard(
                     FlowRow(
                         Modifier.padding(top = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         players.forEach { p ->
                             Surface(
                                 shape = M3Shape.large,
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                                 modifier = Modifier
-                                    .clickable { name = p }
-                                    .padding(bottom = 6.dp),
+                                    .clickable { name = p },
                             ) {
                                 Text(
                                     p,
@@ -736,13 +736,14 @@ internal fun PlayerManageCard(
                 FlowRow(
                     Modifier.padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     whitelist.forEach { e ->
                         // 每个名字一个 chip，点一下填进输入框，右侧 × 直接移除
                         Surface(
                             shape = M3Shape.large,
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.padding(bottom = 6.dp),
+                            modifier = Modifier,
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -759,12 +760,12 @@ internal fun PlayerManageCard(
                                         reload()
                                         msg = if (removed) "已从白名单移除 ${e.name}" else t("移除失败")
                                     },
-                                    modifier = Modifier.size(32.dp),
+                                    modifier = Modifier.size(40.dp),
                                 ) {
                                     Icon(
                                         Icons.Filled.Close,
                                         contentDescription = t("从白名单移除 %s", e.name),
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 }
                             }
@@ -791,6 +792,7 @@ internal fun PlayerManageCard(
             FlowRow(
                 Modifier.fillMaxWidth().padding(top = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(
                     onClick = {
@@ -828,6 +830,7 @@ internal fun PlayerManageCard(
                 FlowRow(
                     Modifier.fillMaxWidth().padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedButton(onClick = { if (name.isNotBlank()) { viewModel.sendCommand("op ${name.trim()}") } }) {
                         Text(t("设为 OP"))
@@ -954,6 +957,7 @@ internal fun EditMemoryDialog(
                         onValueChange = { t -> exactText = t.filter { it.isDigit() }.take(5) },
                         label = { Text("MB") },
                         singleLine = true,
+                        shape = M3Shape.large,
                         isError = exactBad,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
@@ -1164,6 +1168,7 @@ internal fun AdvancedSettingsCard(
             label = { Text(t("JVM 附加参数")) },
             placeholder = { Text("-XX:+UseG1GC -Dfile.encoding=UTF-8") },
             singleLine = true,
+            shape = M3Shape.large,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         )
         // ── Java 版本 ──
@@ -1636,6 +1641,7 @@ internal fun AddressCopyRow(label: String, address: String, onCopy: () -> Unit) 
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(52.dp),
         )
         Text(
             address,
@@ -1643,11 +1649,11 @@ internal fun AddressCopyRow(label: String, address: String, onCopy: () -> Unit) 
             fontFamily = FontFamily.Monospace,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onCopy, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onCopy, modifier = Modifier.size(40.dp)) {
             Icon(
                 Icons.Filled.ContentCopy,
                 contentDescription = t("复制 %s", address),
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }

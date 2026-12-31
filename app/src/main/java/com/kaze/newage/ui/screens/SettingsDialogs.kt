@@ -120,6 +120,7 @@ import com.kaze.newage.ui.theme.AppThemeMode
 import com.kaze.newage.ui.theme.FgColorMode
 import com.kaze.newage.ui.theme.LocalAppTheme
 import com.kaze.newage.ui.theme.LocalDarkTheme
+import com.kaze.newage.ui.theme.M3Shape
 import com.kaze.newage.ui.theme.M3Spacing
 import com.kaze.newage.ui.theme.parseSeedColor
 import com.kaze.newage.ui.theme.statusPalette
@@ -239,6 +240,7 @@ internal fun <T> ChoiceDialog(
     note: String? = null,
 ) {
     AlertDialog(
+        shape = M3Shape.extraLarge,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -275,6 +277,7 @@ internal fun SliderDialog(
     note: String? = null,
 ) {
     AlertDialog(
+        shape = M3Shape.extraLarge,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -312,6 +315,7 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     if (legalDoc != null) {
         AlertDialog(
+            shape = M3Shape.extraLarge,
             onDismissRequest = { legalDoc = null },
             title = { Text(if (legalDoc == "gpl") t("GNU GPL-3.0 全文") else t("第三方组件声明")) },
             text = {
@@ -332,6 +336,7 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
         )
     }
     AlertDialog(
+        shape = M3Shape.extraLarge,
         onDismissRequest = onDismiss,
         title = { Text(t("关于与许可证")) },
         text = {
@@ -398,14 +403,14 @@ internal fun UpdateStatusCard(
             supporting = t("（或仓库暂未发布更新）"),
             content = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onCheck) { Text(t("重新检查")) }
+                    Button(onClick = onCheck) { Text(t("重新检查")) }
                     TextButton(onClick = onDismiss) { Text(t("关闭")) }
                 }
             },
         )
 
         is AppUpdateState.Found -> M3ECard(
-            variant = M3ECardVariant.Elevated,
+            variant = M3ECardVariant.Outlined,
             title = t("发现新版本 %s", state.info.tag),
             // 设置页的检查更新**不显示 changelog**（真机要求）：这里只做"手动检查 + 一键更新"，
             // 不再把 Release 正文摊开。想看更新说明，去应用启动时的更新弹窗。
@@ -498,10 +503,11 @@ internal fun ColorPickerDialog(
     val markerPx = with(density) { 8.dp.toPx() }
 
     AlertDialog(
+        shape = M3Shape.extraLarge,
         onDismissRequest = onDismiss,
         title = { Text(t("选择二级色")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // 饱和度（横轴）× 明度（纵轴）2D 面板
                 var panelSize by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
                 Box(

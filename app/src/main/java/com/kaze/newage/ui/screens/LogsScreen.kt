@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -52,11 +53,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaze.newage.core.console.LineType
 import com.kaze.newage.ui.AppViewModel
+import com.kaze.newage.ui.components.M3EConnectedButtonGroup
 import com.kaze.newage.ui.components.M3ECard
 import com.kaze.newage.ui.components.M3ECardVariant
 import com.kaze.newage.ui.components.M3EConnectedList
+import com.kaze.newage.ui.components.M3EGroupAction
 import com.kaze.newage.ui.components.M3EListItem
 import com.kaze.newage.ui.components.M3EScreenHeader
+import com.kaze.newage.ui.components.M3ESectionHeader
 import com.kaze.newage.ui.components.M3ESegmentedRow
 import com.kaze.newage.ui.theme.M3Shape
 import com.kaze.newage.ui.theme.M3Spacing
@@ -182,10 +186,8 @@ fun LogsScreen(
     Column(
         Modifier
             .fillMaxSize()
-            // 本页不在常驻底栏的四个目的地里（AppRoot 只在 Dest 路由上显示底栏），
-            // 所以不需要 bottomBarSpace 的额外留白
-            .padding(horizontal = M3Spacing.screenMargin)
-            .padding(top = 12.dp, bottom = 24.dp),
+            // 非底栏子路由：统一用系统导航栏安全区避让；页头自带 16dp 水平边距，外层不再叠 padding
+            .navigationBarsPadding(),
     ) {
         // ── 屏幕头：返回 +（文件名 / 启动日志）+ 刷新。钉在顶部不随内容滚走：
         // 查看大文件的中段时，刷新/返回也得随手可用 ──
@@ -227,12 +229,13 @@ fun LogsScreen(
                 t("%s KB · 显示末尾 %s 行", content.length / 1024, content.lines().size),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                modifier = Modifier.padding(horizontal = M3Spacing.screenMargin).padding(bottom = 8.dp),
             )
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .padding(horizontal = M3Spacing.screenMargin)
                     .clip(M3Shape.largeIncreased)
                     .background(consoleBackgroundColor())
             ) {
@@ -257,8 +260,9 @@ fun LogsScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .padding(horizontal = M3Spacing.screenMargin)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenGroups),
             ) {
                 // ── 筛选：全部 / 只看失败 ──
                 M3ESegmentedRow(
@@ -269,8 +273,8 @@ fun LogsScreen(
                 )
 
                 // ── 失败记录：崩过的服务端都会在 crash-reports 里留下一份 txt ──
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionLabel(
+                Column(verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts)) {
+                M3ESectionHeader(
                     if (filter == LogFilter.Failure) t("启动失败记录（%s）", crashReports.size)
                     else t("崩溃报告（%s）", crashReports.size)
                 )
@@ -279,7 +283,6 @@ fun LogsScreen(
                         variant = M3ECardVariant.Outlined,
                         title = if (filter == LogFilter.Failure) t("暂无启动失败记录") else t("暂无崩溃报告"),
                         supporting = "服务端异常崩溃后会生成 crash-reports/*.txt，这里可以直接翻看它留下的最后输出",
-                        content = { },
                     )
                 } else {
                     M3EConnectedList(crashReports.size) { i, shape ->
@@ -307,8 +310,8 @@ fun LogsScreen(
             }
 
             if (filter == LogFilter.All) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel(t("完整日志"))
+                Column(verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts)) {
+                    M3ESectionHeader(t("完整日志"))
                     M3EConnectedList(2) { i, shape ->
                         if (i == 0) {
                             LogFileRow(
@@ -333,47 +336,46 @@ fun LogsScreen(
                 }
             }
 
-            // ── 底部动作：导出全部（填充）+ 清空记录（色调），相连按钮组 ──
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                ConnectedAction(
-                    label = t("导出全部"),
-                    icon = Icons.Filled.FileDownload,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = M3Shape.groupFirst(56f),
-                    enabled = exportable.isNotEmpty(),
-                ) {
-                    // 文件名里**不能直接拼实例名**：实例名允许含 `/`（重命名对话框不过滤字符），
-                    // 而 SAF 的 displayName 带路径分隔符时写入会失败 —— 这里换成安全的占位符。
-                    val name = "kaze-${safeFileName(instance.name)}-logs-${
-                        SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-                    }.txt"
-                    exportLauncher.launch(name)
-                }
-                ConnectedAction(
-                    label = t("清空记录"),
-                    icon = Icons.Filled.DeleteSweep,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shape = M3Shape.groupLast(56f),
-                    enabled = crashReports.isNotEmpty(),
-                ) { confirmClear = true }
             }
-            }
+            // ── 底部固定动作：导出全部（主）+ 清空记录（色调），不随滚动消失 ──
+            M3EConnectedButtonGroup(
+                actions = listOf(
+                    M3EGroupAction(
+                        label = t("导出全部"),
+                        icon = Icons.Filled.FileDownload,
+                        primary = true,
+                        enabled = exportable.isNotEmpty(),
+                        onClick = {
+                            // 实例名允许含 `/`：SAF 的 displayName 带路径分隔符时写入会失败，这里换成安全占位符
+                            val name = "kaze-${safeFileName(instance.name)}-logs-${
+                                SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                            }.txt"
+                            exportLauncher.launch(name)
+                        },
+                    ),
+                    M3EGroupAction(
+                        label = t("清空记录"),
+                        icon = Icons.Filled.DeleteSweep,
+                        enabled = crashReports.isNotEmpty(),
+                        onClick = { confirmClear = true },
+                    ),
+                ),
+                modifier = Modifier.padding(horizontal = M3Spacing.screenMargin)
+                    .padding(top = M3Spacing.betweenParts, bottom = M3Spacing.betweenParts),
+            )
         }
     }
 
     // 清空是破坏性操作：先确认再删（旧版没有入口，这次把「清历史」补上时必须给二次确认）
     if (confirmClear) {
-        AlertDialog(
+        androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmClear = false },
+            shape = M3Shape.extraLarge,
             title = { Text(t("清空崩溃报告？")) },
             text = {
                 Text(
-                    t("将删除 %s 份崩溃报告（crash-reports/*.txt），删除后无法恢复。\\n", crashReports.size) +
+                    t("将删除 %s 份崩溃报告（crash-reports/*.txt），删除后无法恢复。", crashReports.size) +
+                        "\n\n" +
                         t("latest.log 与 console-output.log 是服务端正在写入的日志，不会被删除。")
                 )
             },
@@ -383,7 +385,7 @@ fun LogsScreen(
                         confirmClear = false
                         clearRecords()
                     }
-                ) { Text(t("删除")) }
+                ) { Text(t("删除"), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) { Text(t("取消")) }
@@ -418,57 +420,6 @@ private fun LogFileRow(
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-    )
-}
-
-/**
- * 相连按钮组里的一颗：外角全圆、内侧 8dp（M3 Expressive connected button group），高 56dp。
- * 未启用时降到 surfaceContainerHigh + onSurfaceVariant，不再用主色喊「点我」。
- */
-@Composable
-private fun RowScope.ConnectedAction(
-    label: String,
-    icon: ImageVector,
-    color: Color,
-    contentColor: Color,
-    shape: Shape,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier
-            .weight(1f)
-            .height(56.dp)
-            .clip(shape),
-        shape = shape,
-        color = if (enabled) color else scheme.surfaceContainerHigh,
-        contentColor = if (enabled) contentColor else scheme.onSurfaceVariant,
-        enabled = enabled,
-        onClick = onClick,
-    ) {
-        Row(
-            Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-    }
-}
-
-/** 小标题：给记录分组（列表本身用 M3EListItem，这里只补一层文字层级） */
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 

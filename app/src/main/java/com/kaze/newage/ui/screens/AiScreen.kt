@@ -94,6 +94,7 @@ import com.kaze.newage.core.ai.AiToolStep
 import com.kaze.newage.core.console.LineType
 import com.kaze.newage.ui.AppViewModel
 import com.kaze.newage.ui.components.ExpressiveLoadingIndicator
+import com.kaze.newage.ui.components.M3EJumpToBottomPill
 import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.M3EStatusChip
 import com.kaze.newage.ui.components.StatusTone
@@ -306,12 +307,11 @@ fun AiScreen(
             // 「回到底部」：用户翻历史或流式输出追不上时浮出，一键滑到最新。
             // 写成顶层私有组件：外层是 Column —— Box 里的 AnimatedVisibility 会被解析成
             // ColumnScope 的那个重载编译不过（控制台页踩过同一个坑）
-            JumpToBottomPill(
+            M3EJumpToBottomPill(
                 visible = showJumpToBottom,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
-            ) {
-                scope.launch { scrollToBottom(animated = true) }
-            }
+                onClick = { scope.launch { scrollToBottom(animated = true) } },
+            )
         }
 
         // ── 思考中指示 + 取消 ──
@@ -676,7 +676,7 @@ private fun ThinkingPanel(reasoning: String) {
 @Composable
 private fun ToolStepsRow(steps: List<AiToolStep>) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = M3Spacing.screenMargin, vertical = 2.dp),
+        Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         steps.forEach { step ->
@@ -873,18 +873,17 @@ private fun WriteRequestRow(
                         style = MaterialTheme.typography.labelLarge,
                         color = scheme.onSurfaceVariant,
                     )
-                    3 -> Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    3 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // 成功才置 1：失败必须如实显示，并且允许重试（否则用户被卡死在"待确认"）
                         Text(
                             t("写入失败，未改动文件"),
                             style = MaterialTheme.typography.labelLarge,
                             color = scheme.error,
                         )
-                        Button(onClick = onApprove, enabled = !busy) { Text(t("重试")) }
-                        OutlinedButton(onClick = onDeny, enabled = !busy) { Text(t("放弃")) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = onApprove, enabled = !busy) { Text(t("重试")) }
+                            OutlinedButton(onClick = onDeny, enabled = !busy) { Text(t("放弃")) }
+                        }
                     }
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = onApprove, enabled = !busy) {
@@ -1105,7 +1104,7 @@ private fun InputDock(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = M3Spacing.screenMargin)
                 .padding(top = 8.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1117,12 +1116,12 @@ private fun InputDock(
                 FilterChip(
                     selected = thinking,
                     onClick = { viewModel.setAiThinking(!thinking) },
-                    label = { Text(t("深度思考")) },
+                    label = { Text(t("深度思考"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
                 FilterChip(
                     selected = searchOn,
                     onClick = { viewModel.setAiSearchOn(!searchOn) },
-                    label = { Text(t("联网搜索")) },
+                    label = { Text(t("联网搜索"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
                 Spacer(Modifier.weight(1f))
                 profileName?.let {
@@ -1176,44 +1175,6 @@ private fun InputDock(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-/**
- * 「回到底部」浮动胶囊（顶层私有组件，见调用点的说明：ColumnScope 重载冲突）。
- */
-@Composable
-private fun JumpToBottomPill(
-    visible: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = modifier,
-    ) {
-        Surface(
-            modifier = Modifier.clip(M3Shape.groupSingle(36f)),
-            shape = M3Shape.groupSingle(36f),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            onClick = onClick,
-        ) {
-            Row(
-                Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    Icons.Filled.ArrowDownward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(t("回到底部"), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

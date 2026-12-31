@@ -103,6 +103,7 @@ import com.kaze.newage.ui.components.M3ESegmentedRow
 import com.kaze.newage.ui.components.M3EStatusChip
 import com.kaze.newage.ui.components.M3ESwitch
 import com.kaze.newage.ui.components.WavyLinearProgress
+import com.kaze.newage.ui.components.safeBottomSpace
 import com.kaze.newage.ui.theme.M3Motion
 import com.kaze.newage.ui.components.MemorySliderRow
 import com.kaze.newage.ui.theme.M3Shape
@@ -184,7 +185,7 @@ internal fun CoreSelectPhase(
                     category.displayName,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = M3Spacing.betweenParts, start = 4.dp),
+                    modifier = Modifier.padding(top = M3Spacing.betweenParts),
                 )
                 types.forEach { type ->
                     CoreChoiceCard(
@@ -559,7 +560,7 @@ internal fun BuildRow(label: String, hint: String, selected: Boolean, onClick: (
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, onClick = null)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             if (hint.isNotBlank()) {
@@ -662,7 +663,7 @@ internal fun VersionListPage(
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier,
                 )
             }
 
@@ -698,7 +699,7 @@ internal fun VersionListPage(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(bottom = M3Spacing.betweenGroups),
+                        contentPadding = PaddingValues(bottom = safeBottomSpace(M3Spacing.betweenGroups)),
                         // 版本行是独立卡片（不是相连列表），12dp 间距才不会糊成一片
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -1115,7 +1116,7 @@ internal fun ConfigPage(
                     // 上次下载失败时按钮直接说"重试"：断点保留在 .part 文件里
                     label = if (download.error != null) t("重试下载（断点续传）") else t("下载并创建"),
                     enabled = canCreate,
-                    onClick = onCreate,
+                    onClick = { if (canCreate) onCreate() },
                 )
             }
         }
@@ -1322,6 +1323,7 @@ internal fun ActionButton(
         shape = CircleShape,
         color = if (enabled) container else MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = if (enabled) content else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        enabled = enabled,
         onClick = onClick,
     ) {
         Row(
@@ -1330,8 +1332,8 @@ internal fun ActionButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
+                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
             }
             Text(label, style = MaterialTheme.typography.labelLarge)
         }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -65,6 +66,7 @@ import com.kaze.newage.ui.components.M3EListItem
 import com.kaze.newage.ui.components.M3EStatusChip
 import com.kaze.newage.ui.components.StatusTone
 import com.kaze.newage.ui.components.WavyLinearProgress
+import com.kaze.newage.ui.components.bottomBarClearance
 import com.kaze.newage.ui.formatUptime
 import com.kaze.newage.ui.isBusy
 import com.kaze.newage.ui.theme.M3Shape
@@ -127,7 +129,8 @@ fun HomeScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = M3Spacing.screenMargin)
-            .padding(top = 12.dp, bottom = M3Spacing.bottomBarSpace),
+            .padding(top = 12.dp)
+            .padding(bottom = bottomBarClearance()),
         verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts),
     ) {
         // ── 第一行：状态指示 + 应用名 + 状态胶囊 ──
@@ -197,8 +200,7 @@ fun HomeScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    // 实例卡只有标题与正文，正文区留空由尾随 lambda 承担（这里显式给空）
-                    content = { },
+                    // 实例卡只有标题与正文，不再传空 content（避免卡片底部多出 12dp 空占位）
                 )
             } else {
                 M3ECard(
@@ -206,15 +208,14 @@ fun HomeScreen(
                     title = t("还没有服务端"),
                     supporting = t("下载 Vanilla / Paper 服务端，或在「服务端」页导入已有的 server.jar"),
                     onClick = onNewServer,
-                    content = { },
                 )
             }
 
             DropdownMenu(
                 expanded = listOpen,
                 onDismissRequest = { listOpen = false },
-                modifier = Modifier.width(320.dp),
-                shape = M3Shape.medium,
+                modifier = Modifier.widthIn(max = 320.dp),
+                shape = M3Shape.largeIncreased,
             ) {
                 DropdownMenuItem(
                     text = { Text(t("切换实例"), style = MaterialTheme.typography.titleSmall) },
@@ -410,31 +411,42 @@ fun HomeScreen(
         if (current != null) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HomeSecondaryAction(Icons.Filled.Terminal, t("控制台")) { onNavigate(Dest.Console.route) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    HomeSecondaryAction(Icons.Filled.Terminal, t("控制台")) { onNavigate(Dest.Console.route) }
+                }
                 // 资源中心：模组/资源包/地图/基岩版的下载入口（以前这些入口散在各页，主页没有聚合点）
-                HomeSecondaryAction(Icons.Filled.Storefront, t("资源")) { onNavigate("content") }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    HomeSecondaryAction(Icons.Filled.Storefront, t("资源")) { onNavigate("content") }
+                }
                 // 公网与远程：Tailscale / 樱花映射 / frp / 远程管理
-                HomeSecondaryAction(Icons.Filled.Router, t("远程")) { onNavigate("network") }
-                HomeSecondaryAction(Icons.Filled.FolderOpen, t("实例目录")) {
-                    // 必须走 FileProvider 的 content://：targetSdk≥24 传 file:// 会抛
-                    // FileUriExposedException，异常一吞按钮就"点了没反应"（此处原样）。
-                    // 自定义实例目录在 FileProvider 的根之外，打不开就提示真实路径。
-                    if (!com.kaze.newage.util.StorageDirUtil.openInFileManager(context, current.dir)) {
-                        android.widget.Toast.makeText(
-                            context,
-                            t("无法调起文件管理器，目录：%s", current.dir.absolutePath),
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    HomeSecondaryAction(Icons.Filled.Router, t("远程")) { onNavigate("network") }
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    HomeSecondaryAction(Icons.Filled.FolderOpen, t("实例目录")) {
+                        // 必须走 FileProvider 的 content://：targetSdk≥24 传 file:// 会抛
+                        // FileUriExposedException，异常一吞按钮就"点了没反应"（此处原样）。
+                        // 自定义实例目录在 FileProvider 的根之外，打不开就提示真实路径。
+                        if (!com.kaze.newage.util.StorageDirUtil.openInFileManager(context, current.dir)) {
+                            android.widget.Toast.makeText(
+                                context,
+                                t("无法调起文件管理器，目录：%s", current.dir.absolutePath),
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                        }
                     }
                 }
                 // 走真正的重启：以前直接 startInstance，运行中会被 guard 挡掉、点了没反应
-                HomeSecondaryAction(Icons.Filled.RestartAlt, t("重启")) {
-                    if (!busy) viewModel.restartInstance(current)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    HomeSecondaryAction(Icons.Filled.RestartAlt, t("重启")) {
+                        if (!busy) viewModel.restartInstance(current)
+                    }
                 }
-                HomeSecondaryAction(Icons.Filled.MoreVert, t("更多")) { onNavigate(Dest.Server.route) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    HomeSecondaryAction(Icons.Filled.MoreVert, t("更多")) { onNavigate(Dest.Server.route) }
+                }
             }
         } else {
             Surface(

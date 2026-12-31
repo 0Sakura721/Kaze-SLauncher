@@ -59,6 +59,7 @@ import com.kaze.newage.core.ai.AiProfile
 import com.kaze.newage.core.ai.AiProfileStore
 import com.kaze.newage.ui.AppViewModel
 import com.kaze.newage.ui.components.M3EScreenHeader
+import com.kaze.newage.ui.components.M3ESegmentedRow
 import com.kaze.newage.ui.components.M3EStatusChip
 import com.kaze.newage.ui.components.M3ESwitch
 import com.kaze.newage.ui.theme.M3Shape
@@ -250,7 +251,6 @@ private fun ProfileSection(viewModel: AppViewModel, onEdit: (AiProfile) -> Unit)
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = M3Spacing.screenMargin, vertical = 6.dp),
-        shape = M3Shape.large,
     ) {
         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.width(18.dp))
         Spacer(Modifier.width(6.dp))
@@ -337,9 +337,19 @@ private fun AiProfileEditForm(
     )
     Spacer(Modifier.height(12.dp))
     Row(
-        Modifier.padding(horizontal = M3Spacing.screenMargin),
+        Modifier.fillMaxWidth().padding(horizontal = M3Spacing.screenMargin),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (!isNew) {
+            TextButton(onClick = { onDelete(initial.id) }) {
+                Text(t("删除"), color = MaterialTheme.colorScheme.error)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onCancel) {
+            Text(t("取消"))
+        }
         Button(onClick = {
             onSave(
                 initial.copy(
@@ -352,14 +362,6 @@ private fun AiProfileEditForm(
             )
         }) {
             Text(t("保存"))
-        }
-        if (!isNew) {
-            TextButton(onClick = { onDelete(initial.id) }) {
-                Text(t("删除"), color = MaterialTheme.colorScheme.error)
-            }
-        }
-        TextButton(onClick = onCancel) {
-            Text(t("取消"))
         }
     }
 }
@@ -652,18 +654,14 @@ private fun ToolPolicySection(viewModel: AppViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(
-                    Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AiToolPolicy.Mode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = mode == current,
-                            onClick = { prefs.setAiToolPolicy(tool.id, mode) },
-                            label = { Text(mode.label) },
-                        )
-                    }
-                }
+                M3ESegmentedRow(
+                    options = AiToolPolicy.Mode.entries,
+                    selected = current,
+                    label = { it.label },
+                    onSelect = { prefs.setAiToolPolicy(tool.id, it) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    height = 36.dp,
+                )
             }
         }
     }

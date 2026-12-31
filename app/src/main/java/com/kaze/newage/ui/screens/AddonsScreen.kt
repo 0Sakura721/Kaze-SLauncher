@@ -7,6 +7,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,9 +93,12 @@ import com.kaze.newage.data.model.ServerInstance
 import com.kaze.newage.ui.AppViewModel
 import com.kaze.newage.ui.components.CheckChip
 import com.kaze.newage.ui.components.ExpressiveLoadingRing
+import com.kaze.newage.ui.components.M3EAlertDialog
+import com.kaze.newage.ui.components.M3EButtonVariant
 import com.kaze.newage.ui.components.M3ECard
 import com.kaze.newage.ui.components.M3ECardVariant
 import com.kaze.newage.ui.components.M3EConnectedList
+import com.kaze.newage.ui.components.M3EIconTextButton
 import com.kaze.newage.ui.components.M3EListItem
 import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.components.M3ESwitch
@@ -116,6 +122,7 @@ import com.kaze.newage.core.i18n.t
  * 搜索栏与标签片、安装反馈固定在滚动区之上：滚到结果末尾时也要看得到搜索框、
  * 下载进度和错误——这些是必须马上能操作/看到的东西。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddonsScreen(
     viewModel: AppViewModel,
@@ -238,9 +245,17 @@ fun AddonsScreen(
         if (!installState.replacePending) replaceTarget = null
     }
     replaceTarget?.takeIf { installState.replacePending }?.let { hit ->
-        AlertDialog(
+        M3EAlertDialog(
             onDismissRequest = { viewModel.cancelReplaceAddon() },
-            title = { Text(t("已存在同名文件")) },
+            title = t("已存在同名文件"),
+            confirmLabel = t("替换"),
+            destructive = true,
+            onConfirm = {
+                viewModel.confirmReplaceAddon(instance, kind, hit)
+                refresh++
+            },
+            dismissLabel = t("取消"),
+            onDismiss = { viewModel.cancelReplaceAddon() },
             text = {
                 Text(
                     "${installState.message}\n\n" +
@@ -248,21 +263,13 @@ fun AddonsScreen(
                         t("%s被加载两遍，所以只能替换）。原文件将被覆盖，无法撤销。", kindLabel)
                 )
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.confirmReplaceAddon(instance, kind, hit)
-                    refresh++
-                }) { Text(t("替换"), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.cancelReplaceAddon() }) { Text(t("取消")) }
-            },
         )
     }
 
     Column(
         Modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             // adjustNothing 下窗口不随键盘缩放，不主动避让的话搜索框会被键盘整块盖住
             .imePadding()
     ) {
@@ -282,6 +289,60 @@ fun AddonsScreen(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = M3Spacing.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts),
+        ) {
+            // ── 搜索/排序/安装进度：只在核心支持时出现 ──
+            // 不支持时这些全是僵尸控件（搜索永远发不出去、排序点了没反应），
+            // 留着只会占掉 ~200dp 并暗示"能搜" —— 只留上面的警示卡和已安装区
+            if (supported) {
+            // ── 搜索栏（高 56dp、全圆角、surfaceContainerHigh）──
+            SearchField(
+                query = query,
+                searching = searching,
+                enabled = supported,
+                onQueryChange = {
+                    query = it
+                    // 开始改关键词就把上一次的失败提示收起来：否则旧报错会挂在输入框下面，
+                    // 看起来像"这次搜索也失败了"
+                    viewModel.clearAddonSearchError()
+                },
+                onSubmit = { submitSearch() },
+            )
+
+            // 搜索中给一条确定的加载反馈（搜索栏右侧图标同时也变成加载指示器）
+            if (searching) {
+                WavyLinearProgress(progress = null, modifier = Modifier.fillMaxWidth())
+            }
+
+            // ── 标签片：排序方式（草图「下载最多」标签片的位置）──
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CheckChip(
+                    selected = !sortByDownloads,
+                    label = t("相关度"),
+                    onClick = { sortByDownloads = false },
+                )
+                CheckChip(
+                    selected = sortByDownloads,
+                    label = t("下载最多"),
+                    onClick = { sortByDownloads = true },
+                )
+            }
+            }
+
+        }
+
+        // ── 结果与已安装列表（滚动区）──
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = M3Spacing.screenMargin)
+                // 本页是不显示底栏的子路由，底部只留导航栏避让量（与实例详情/日志页同一约定）
+                .padding(top = M3Spacing.betweenGroups, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts),
         ) {
             // 核心不支持：常驻在搜索框上方，不能只藏在结果为空里
@@ -311,11 +372,15 @@ fun AddonsScreen(
             // 只在核心支持这类附件时出现：不支持时导进去也不会被加载，
             // 给一个能点的按钮等于骗用户白折腾（与上面警示卡的判断同源）。
             if (supported) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(
+                    M3EIconTextButton(
+                        text = t("本地导入"),
+                        icon = Icons.Filled.Add,
+                        variant = M3EButtonVariant.Outlined,
+                        enabled = !importState.running,
                         onClick = {
                             importLauncher.launch(
                                 arrayOf(
@@ -328,31 +393,17 @@ fun AddonsScreen(
                                 ),
                             )
                         },
-                        enabled = !importState.running,
-                    ) {
-                        Icon(
-                            Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(t("本地导入"))
-                    }
+                    )
                     if (kind == AddonKind.MOD) {
-                        OutlinedButton(
+                        M3EIconTextButton(
+                            text = if (sync.running) t("停止同步") else t("客户端同步"),
+                            icon = if (sync.running) Icons.Filled.Stop else Icons.Filled.Wifi,
+                            variant = M3EButtonVariant.Outlined,
                             onClick = {
                                 if (sync.running) viewModel.stopModSync(instance)
                                 else viewModel.startModSync(instance)
                             },
-                        ) {
-                            Icon(
-                                if (sync.running) Icons.Filled.Stop else Icons.Filled.Wifi,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (sync.running) t("停止同步") else t("客户端同步"))
-                        }
+                        )
                     }
                 }
             }
@@ -411,47 +462,6 @@ fun AddonsScreen(
                 )
             }
 
-            // ── 搜索/排序/安装进度：只在核心支持时出现 ──
-            // 不支持时这些全是僵尸控件（搜索永远发不出去、排序点了没反应），
-            // 留着只会占掉 ~200dp 并暗示"能搜" —— 只留上面的警示卡和已安装区
-            if (supported) {
-            // ── 搜索栏（高 56dp、全圆角、surfaceContainerHigh）──
-            SearchField(
-                query = query,
-                searching = searching,
-                enabled = supported,
-                onQueryChange = {
-                    query = it
-                    // 开始改关键词就把上一次的失败提示收起来：否则旧报错会挂在输入框下面，
-                    // 看起来像"这次搜索也失败了"
-                    viewModel.clearAddonSearchError()
-                },
-                onSubmit = { submitSearch() },
-            )
-
-            // 搜索中给一条确定的加载反馈（搜索栏右侧图标同时也变成加载指示器）
-            if (searching) {
-                WavyLinearProgress(progress = null, modifier = Modifier.fillMaxWidth())
-            }
-
-            // ── 标签片：排序方式（草图「下载最多」标签片的位置）──
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CheckChip(
-                    selected = !sortByDownloads,
-                    label = t("相关度"),
-                    onClick = { sortByDownloads = false },
-                )
-                CheckChip(
-                    selected = sortByDownloads,
-                    label = t("下载最多"),
-                    onClick = { sortByDownloads = true },
-                )
-            }
-            }
-
             // ── 安装 / 搜索反馈（常驻：滚到列表末尾也要看得到）──
             if (installState.running) {
                 M3ECard(
@@ -488,19 +498,6 @@ fun AddonsScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-        }
-
-        // ── 结果与已安装列表（滚动区）──
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = M3Spacing.screenMargin)
-                // 本页是不显示底栏的子路由，底部只留导航栏避让量（与实例详情/日志页同一约定）
-                .padding(top = M3Spacing.betweenGroups, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts),
-        ) {
             // ── 客户端专用模组检测（找服务端不需要的渲染/界面类模组）──
             ModAuditCard(viewModel = viewModel, instance = instance)
 
@@ -603,9 +600,9 @@ fun AddonsScreen(
             )
             // 过滤 chip 只在有东西可滤时出现：零安装时三颗全是 0、点了没效果
             if (installed.isNotEmpty()) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CheckChip(
                         selected = installedFilter == 0,
@@ -707,20 +704,19 @@ fun AddonsScreen(
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        M3EAlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text(t("删除「%s」？", target.name.removeSuffix(".disabled"))) },
+            title = t("删除「%s」？", target.name.removeSuffix(".disabled")),
+            confirmLabel = t("删除"),
+            destructive = true,
+            onConfirm = {
+                deleteTarget = null
+                AddonManager.delete(target)
+                refresh++
+            },
+            dismissLabel = t("取消"),
+            onDismiss = { deleteTarget = null },
             text = { Text(t("文件将从%s目录里永久删除，需要时只能重新下载。", kindLabel)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleteTarget = null
-                    AddonManager.delete(target)
-                    refresh++
-                }) { Text(t("删除"), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text(t("取消")) }
-            },
         )
     }
 
@@ -766,7 +762,7 @@ private fun ImportResultPanel(
                 )
                 item.notes.filter { it.level == ModCompatibility.Level.Warn }.take(1).forEach { note ->
                     Text(
-                        "   ⚠ ${note.text}",
+                        "⚠ ${note.text}",
                         style = MaterialTheme.typography.labelSmall,
                         color = warnColor,
                     )
@@ -815,6 +811,7 @@ private fun ImportResultPanel(
  * 未开启时给一个"开启同步"的主行动；开启后把**完整地址（带令牌）**摆出来，
  * 一键复制就能发给玩家 —— 让用户自己去拼 `?token=` 是不现实的。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClientSyncCard(
     state: ModSyncServer.Snapshot,
@@ -853,25 +850,27 @@ private fun ClientSyncCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    TextButton(onClick = { state.shareUrl?.let(onCopy) }) {
-                        Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(t("复制"))
-                    }
-                    TextButton(onClick = onSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(t("端口/令牌"))
-                    }
-                    TextButton(onClick = onStop) {
-                        Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(t("停止"))
-                    }
+                    M3EIconTextButton(
+                        text = t("复制"),
+                        icon = Icons.Filled.ContentCopy,
+                        variant = M3EButtonVariant.Text,
+                        onClick = { state.shareUrl?.let(onCopy) },
+                    )
+                    M3EIconTextButton(
+                        text = t("端口/令牌"),
+                        icon = Icons.Filled.Settings,
+                        variant = M3EButtonVariant.Text,
+                        onClick = onSettings,
+                    )
+                    M3EIconTextButton(
+                        text = t("停止"),
+                        icon = Icons.Filled.Stop,
+                        variant = M3EButtonVariant.Text,
+                        onClick = onStop,
+                    )
                 }
                 Text(
                     t("已处理 %s 个请求", state.requests) +
@@ -886,26 +885,38 @@ private fun ClientSyncCard(
                 state.error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(onClick = onStart) { Text(t("开启同步")) }
-                    TextButton(onClick = onSettings) { Text(t("端口/令牌")) }
+                    M3EIconTextButton(
+                        text = t("开启同步"),
+                        variant = M3EButtonVariant.Filled,
+                        onClick = onStart,
+                    )
+                    M3EIconTextButton(
+                        text = t("端口/令牌"),
+                        variant = M3EButtonVariant.Text,
+                        onClick = onSettings,
+                    )
                 }
             }
 
             // 导出：即使不开同步也能用（玩家把包拷进手机/网盘即可）
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                TextButton(onClick = onExportZip, enabled = !exporting) {
-                    Text(t("导出客户端包 (.zip)"))
-                }
-                TextButton(onClick = onExportMrpack, enabled = !exporting) {
-                    Text(t("导出 .mrpack"))
-                }
+                M3EIconTextButton(
+                    text = t("导出客户端包 (.zip)"),
+                    variant = M3EButtonVariant.Text,
+                    enabled = !exporting,
+                    onClick = onExportZip,
+                )
+                M3EIconTextButton(
+                    text = t("导出 .mrpack"),
+                    variant = M3EButtonVariant.Text,
+                    enabled = !exporting,
+                    onClick = onExportMrpack,
+                )
             }
             if (exporting) {
                 WavyLinearProgress(progress = null, modifier = Modifier.fillMaxWidth())
@@ -1357,7 +1368,10 @@ private fun AddonRecommendSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
             Text(
                 t("推荐%s", kindLabel),
                 style = MaterialTheme.typography.titleMedium,

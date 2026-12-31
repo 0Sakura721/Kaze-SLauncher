@@ -35,7 +35,7 @@ object M3Shape {
     /** corner-large-increased：Expressive 新增，卡片的默认圆角 */
     val largeIncreased = RoundedCornerShape(20.dp)
     val extraLarge = RoundedCornerShape(28.dp)
-    /** corner-extra-large-increased：对话框 */
+    /** corner-extra-large-increased：特大底部面板用；对话框（AlertDialog）标准圆角是 extraLarge(28dp) */
     val extraLargeIncreased = RoundedCornerShape(32.dp)
     /** corner-extra-extra-large：Expressive 新增 */
     val extraExtraLarge = RoundedCornerShape(48.dp)

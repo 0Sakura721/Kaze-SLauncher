@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -38,8 +39,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.kaze.newage.ui.AppViewModel
+import com.kaze.newage.ui.components.M3EButtonVariant
 import com.kaze.newage.ui.components.M3ECard
 import com.kaze.newage.ui.components.M3ECardVariant
+import com.kaze.newage.ui.components.M3EIconTextButton
 import com.kaze.newage.ui.components.M3EScreenHeader
 import com.kaze.newage.ui.theme.M3Spacing
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +99,7 @@ fun DiagnosticsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
         loading = false
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         M3EScreenHeader(
             title = t("诊断日志"),
             subtitle = t("应用日志 · 环境自检"),
@@ -111,6 +114,7 @@ fun DiagnosticsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = M3Spacing.screenMargin)
+                .padding(bottom = M3Spacing.betweenGroups)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(M3Spacing.betweenParts),
         ) {
@@ -120,11 +124,17 @@ fun DiagnosticsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(onClick = { reload++ }) {
-                    Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp))
-                    Text(t("  刷新"), style = MaterialTheme.typography.labelLarge)
-                }
-                OutlinedButton(
+                M3EIconTextButton(
+                    text = t("刷新"),
+                    icon = Icons.Filled.Refresh,
+                    variant = M3EButtonVariant.Outlined,
+                    onClick = { reload++ },
+                )
+                M3EIconTextButton(
+                    text = t("复制"),
+                    icon = Icons.Filled.ContentCopy,
+                    variant = M3EButtonVariant.Outlined,
+                    enabled = !loading,
                     onClick = {
                         // 复制当前页显示的「应用日志 + 环境自检」（不是只复制应用日志文件）
                         val payload = buildDiagnosticsCopyText(text, envText)
@@ -146,12 +156,12 @@ fun DiagnosticsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                             ).show()
                         }
                     },
-                    enabled = !loading,
-                ) {
-                    Icon(Icons.Filled.ContentCopy, null, Modifier.size(18.dp))
-                    Text(t("  复制"), style = MaterialTheme.typography.labelLarge)
-                }
-                OutlinedButton(onClick = {
+                )
+                M3EIconTextButton(
+                    text = t("分享"),
+                    icon = Icons.Filled.Share,
+                    variant = M3EButtonVariant.Outlined,
+                    onClick = {
                     // 分享当前日志文件：走 FileProvider（file:// 会被系统直接拒绝）
                     scope.launch {
                         runCatching {
@@ -179,14 +189,15 @@ fun DiagnosticsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                             ).show()
                         }
                     }
-                }) {
-                    Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
-                    Text(t("  分享"), style = MaterialTheme.typography.labelLarge)
-                }
-                OutlinedButton(onClick = { confirmClear = true }) {
-                    Icon(Icons.Filled.Delete, null, Modifier.size(18.dp))
-                    Text(t("  清空"), style = MaterialTheme.typography.labelLarge)
-                }
+                },
+            )
+                M3EIconTextButton(
+                    text = t("清空"),
+                    icon = Icons.Filled.Delete,
+                    variant = M3EButtonVariant.Outlined,
+                    contentColor = MaterialTheme.colorScheme.error,
+                    onClick = { confirmClear = true },
+                )
             }
             // 清空不可撤销，而且这些日志正是"崩溃前那一段"的唯一现场 ——
             // 本页其它破坏性操作（实例/备份）都有二次确认，这里不能一点就没

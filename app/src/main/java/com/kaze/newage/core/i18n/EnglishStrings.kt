@@ -108,10 +108,6 @@ internal object EnglishStrings {
             "After changing the port, stop and restart sync for it to take effect.",
         "离线模式：命令直接作用于实例文件（配置 / 白名单 / 模组）；sh <命令> 可执行 Linux 命令" to
             "Offline mode: commands act on the instance files (config / whitelist / mods); sh <cmd> runs Linux commands",
-        "  分享" to "  Share",
-        "  刷新" to "  Refresh",
-        "  清空" to "  Clear",
-        "  复制" to "  Copy",
         " · 内存 " to " · memory ",
         " · 内存读不到（pid " to " · memory unreadable (pid ",
         " · 可用 " to " · available ",
@@ -645,7 +641,6 @@ internal object EnglishStrings {
         "导出客户端包 (.zip)" to "Export client pack (.zip)",
         "导出控制台日志失败" to "Failed to export console logs",
         "将使用端口 %s" to "Will use port %s",
-        "将删除 %s 份崩溃报告（crash-reports/*.txt），删除后无法恢复。\\n" to "%s crash reports (crash-reports/*.txt) will be deleted permanently.\n",
         "将删除 %s 份崩溃报告（crash-reports/*.txt），删除后无法恢复。\n" to "This will delete %s crash report(s) (crash-reports/*.txt). This cannot be undone.\n",
         "将删除全部 %s 条记录。" to "All %s entries will be deleted.",
         "将永久删除实例目录及其全部备份（世界存档、配置、插件/模组）。此操作不可恢复。" to "Permanently deletes the instance folder and all its backups (world, config, plugins/mods). Unrecoverable.",
@@ -1513,5 +1508,22 @@ internal object EnglishStrings {
             "Checks for missing jar and similar issues with fix buttons; when off, starting runs directly",
         "已开启启动前体检" to "Pre-launch check enabled",
         "已关闭启动前体检" to "Pre-launch check disabled",
+
+        // ── UI 对齐重构新增文案 ──
+        "分享" to "Share",
+        "已加入" to "Added",
+        "动态取色" to "Dynamic",
+        "完整包" to "Full",
+        "增量补丁" to "Patch",
+        "稳定版" to "Stable",
+        "测试版" to "Preview",
+        "快照" to "Snapshot",
+        "自动分配（建议 %s）" to "Auto (recommended %s)",
+        "已允许后台运行" to "Allowed in background",
+        "「%s」可能正在保存世界。强制停止会先发 SIGTERM 让它收尾，最多等 5 秒，之后强制结束进程 —— 没存完的部分可能会丢失。" to "“%s” may be saving the world. Force stop sends SIGTERM to let it finish, waits up to 5 seconds, then kills the process — unsaved data may be lost.",
+        "删除技能？" to "Delete skill?",
+        "将关闭「启动前体检」并直接启动此实例，可在 设置 → 后台与更新 重新开启" to "Turns off Pre-launch check and starts this instance now. Re-enable it in Settings → Background & updates",
+        "将不再提示启动前体检" to "Don't show pre-launch checks again",
+        "将删除 %s 份崩溃报告（crash-reports/*.txt），删除后无法恢复。" to "This will delete %s crash report(s) (crash-reports/*.txt). This cannot be undone.",
     )
 }

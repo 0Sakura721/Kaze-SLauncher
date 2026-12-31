@@ -171,7 +171,7 @@ fun M3EDivider(modifier: Modifier = Modifier, inset: Dp = 0.dp) {
 /**
  * 主题感知的分类标签（设置页顶部的分区跳转条用它）。
  *
- * - M3：Material 的 FilterChip（全圆胶囊 + 选中描边 + 前置勾）
+ * - M3：Material 的 FilterChip（全圆胶囊 + 选中描边，无前置勾 → 切换时标签宽度不抖动）
  * - MIUIX：HyperOS 的小圆角标签（8dp 圆角、无勾、选中 = 浅蓝底 + 蓝字，
  *   未选中 = 白底细描边）。HyperOS 的 chips 比 Material 矮一档、窄一档，
  *   一屏能放下更多分区——设置页有 8 个分区，胶囊版只能露出 4 个半。
