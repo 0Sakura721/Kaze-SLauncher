@@ -753,10 +753,11 @@ fun ConsoleScreen(viewModel: AppViewModel, onOpenAi: () -> Unit = {}) {
             M3EJumpToBottomPill(
                 visible = !follow && shown.isNotEmpty(),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
-            ) {
-                follow = true
-                scope.launch { scrollToNewest(animated = true) }
-            }
+                onClick = {
+                    follow = true
+                    scope.launch { scrollToNewest(animated = true) }
+                },
+            )
         }
 
         // ── 常用指令面板：分组、可收起 ──
